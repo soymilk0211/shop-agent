@@ -1,0 +1,7 @@
+{% extends "admin/base.html" %}{% block main %}<h1>答不出來的問題 <span><a class="btn ghost small" href="/admin/unanswered/export.md">每週摘要 .md</a> <a class="btn ghost small" href="/admin/unanswered/export.csv">每週摘要 .csv</a></span></h1>
+<p class="muted">機器人資料不足、或查不到資料時留下的提問，相近的合併計次。補進 FAQ 後，同類問題之後就能直接回答。</p>
+<table class="t"><tr><th>問題</th><th style="width:60px">次數</th><th>首次</th><th>最後</th><th>對話</th><th></th></tr>
+{% for g in groups %}<tr><td>{{ g.text }}</td><td class="n">{{ g.count }}</td><td class="n muted">{{ g.first }}</td><td class="n muted">{{ g.last }}</td>
+<td class="n">{% if g.conv_id %}<a href="/admin/conversations/{{ g.conv_id }}">#{{ g.conv_id }}</a>{% endif %}</td>
+<td class="n">{% if g.covered %}<span class="tag ok">已收錄</span>{% else %}<a class="btn small" href="/admin/faq/new?question={{ g.text|urlencode }}">加入 FAQ</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">目前沒有。機器人答不出來的問題會出現在這裡。</td></tr>{% endfor %}</table>{% endblock %}

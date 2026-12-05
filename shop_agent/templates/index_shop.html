@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ shop }} {{ shop_en }}</title><link rel="stylesheet" href="/static/style.css"></head><body>
+{% include "_strip.html" %}
+<header class="top"><div class="wrap"><a class="brand" href="/">{{ shop }}<small>{{ shop_en }}</small></a>
+<nav><a href="#products">商品</a><a href="#info">購物須知</a><a href="/inquiry">聯絡我們</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><div><span class="seal">LINE 小網拍</span><h1>日常保養，<br>與耐穿的簡單衣物。</h1>
+<p>少量選品、標示清楚。想知道有沒有貨、訂單到哪了，直接問客服，不用等店主回訊息。</p>
+<button class="btn" onclick="document.getElementById('launcher').click()">詢問線上客服</button></div>
+<div class="muted">客服時間<br><b style="color:var(--ink)">{{ hours }}</b><br><br>庫存與訂單進度由客服直接查詢店家的資料表，並附上出處。</div></section>
+<section class="products" id="products"><table>
+{% for c in catalog %}<tr><td>{{ c.name }}<small>{{ c.variants|select|join('、') }}{% if c.note %}　{{ c.note }}{% endif %}</small></td><td>{% if c.price %}NT${{ '{:,}'.format(c.price) }}{% endif %}</td></tr>
+{% endfor %}</table></section>
+<section class="cols" id="info"><div><h2>購物須知</h2><dl>
+{% for f in faqs %}<dt>{{ f.question }}</dt><dd>{{ f.answer }}</dd>{% endfor %}</dl></div>
+<div><h2>關於我們</h2><p class="muted">霧島小舖是虛構的示範店家，用來展示 shop-agent：會查店家自己的庫存與訂單表的 LINE 客服機器人。聯絡資料皆為假資料（0900-000-000、hello@example.com）。</p></div></section>
+</main>
+<footer><div class="wrap">© 2026 {{ shop }} · 示範網站 · <a href="/inquiry">聯絡我們</a></div></footer>
+{% include "_widget.html" %}</body></html>

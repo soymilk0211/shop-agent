@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}{% block main %}
+<h1>常見問題 {% if not item %}<a class="btn small" href="/admin/faq/new">新增</a>{% endif %}</h1>
+{% if item %}<form class="panel" method="post" action="/admin/faq/{{ item.id }}">
+<label>問題</label><input type="text" name="question" value="{{ item.question }}" required>
+<label>回答</label><textarea name="answer" required>{{ item.answer }}</textarea>
+<label>分類</label><input type="text" name="category" value="{{ item.category }}">
+<div class="row"><button class="btn">儲存</button><a class="btn ghost" href="/admin/faq">取消</a></div></form>{% endif %}
+<table class="t"><tr><th>#</th><th>分類</th><th>問題</th><th>回答</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.id }}</td><td><span class="tag">{{ r.category }}</span></td><td>{{ r.question }}</td><td class="clip">{{ r.answer }}</td>
+<td class="n"><a href="/admin/faq/{{ r.id }}">編輯</a>
+<form class="inline" method="post" action="/admin/faq/{{ r.id }}/delete" onsubmit="return confirm('刪除這則？')"><button class="btn ghost small danger">刪除</button></form></td></tr>{% endfor %}</table>{% endblock %}

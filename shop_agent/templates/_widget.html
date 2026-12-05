@@ -1,0 +1,7 @@
+<button id="launcher">線上客服</button>
+<div id="widget" class="chat"><div id="chat-root" data-shop="{{ shop }}" data-greeting="{{ greeting }}" data-chips="{{ chips|join('|') }}" class="chat" style="flex:1;border:0;border-radius:0;min-height:0">
+<div class="chat-head"><div>{{ shop }}客服<small>通常幾秒內回覆</small></div><button id="widget-close" class="btn ghost small" type="button">關閉</button></div>
+<div class="chat-banner">這是示範：實際上線時接在店家的 LINE 官方帳號</div>
+<div class="chat-log"></div><div class="chips"></div>
+<form><input placeholder="輸入訊息…" maxlength="1000" autocomplete="off"><button>送出</button></form></div></div>
+<script src="/static/chat.js"></script>

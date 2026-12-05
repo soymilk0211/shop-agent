@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ shop }} {{ shop_en }}</title><link rel="stylesheet" href="/static/style.css"></head><body>
+{% include "_strip.html" %}
+<header class="top"><div class="wrap"><a class="brand" href="/">{{ shop }}<small>{{ shop_en }}</small></a>
+<nav><a href="#products">茶品</a><a href="#info">購物須知</a><a href="#wholesale">批發</a><a href="/inquiry">聯絡我們</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><div><span class="seal">示範店家</span><h1>產地直送的台灣茶，<br>少量選茶，誠實標示。</h1>
+<p>與南投、嘉義、台東的茶農直接合作。網路訂單於店內手工分裝，週二至週日出貨。</p>
+<button class="btn" onclick="document.getElementById('launcher').click()">詢問線上客服</button></div>
+<div class="muted">營業時間<br><b style="color:var(--ink)">{{ hours }}</b><br><br>咖啡廳、餐廳與企業採購，可直接向客服詢問批發報價。</div></section>
+<section class="products" id="products"><table>
+<tr><td>阿里山高山烏龍<small>海拔 1,200 公尺，花香清雅、回甘明顯　150 克</small></td><td>NT$680</td></tr>
+<tr><td>梨山高冷茶<small>海拔 2,000 公尺以上，湯質厚潤，限量　150 克</small></td><td>NT$1,180</td></tr>
+<tr><td>紅玉紅茶（台茶 18 號）<small>天然肉桂與薄荷香，熱泡冷泡皆宜　75 克</small></td><td>NT$520</td></tr>
+<tr><td>炭焙鐵觀音<small>傳統炭焙，焦糖與熟果香　150 克</small></td><td>NT$560</td></tr>
+<tr><td>雙罐禮盒<small>高山烏龍＋紅玉，附提袋</small></td><td>NT$1,280</td></tr></table></section>
+<section class="band" id="wholesale"><div><h3>咖啡廳・餐廳</h3><p>5 台斤起訂 9 折，每月固定叫貨可議價，附試喝樣品與杯測。</p></div>
+<div><h3>企業送禮</h3><p>禮盒 20 組以上可加印封貼與賀卡，約 7–10 個工作天。</p></div>
+<div><h3>門市與出貨</h3><p>{{ hours }}。網路訂單 1–2 個工作天出貨，滿 NT$1,500 免運。</p></div></section>
+<section class="cols" id="info"><div><h2>購物須知</h2><dl>
+{% for f in faqs %}<dt>{{ f.question }}</dt><dd>{{ f.answer }}</dd>{% endfor %}</dl></div>
+<div><h2>關於我們</h2><p class="muted">青嵐茶舖是虛構的示範店家，用來展示 shop-agent：一套可自行架設的小店客服機器人。聯絡資料皆為假資料（0900-000-000、hello@example.com）。</p></div></section>
+</main>
+<footer><div class="wrap">© 2026 {{ shop }} · 示範網站 · <a href="/inquiry">聯絡我們</a></div></footer>
+{% include "_widget.html" %}</body></html>

@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{ shop }}客服</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<div class="page-chat"><div class="chat" id="chat-root" data-shop="{{ shop }}" data-greeting="{{ greeting }}" data-chips="{{ chips|join('|') }}">
+<div class="chat-head"><div>{{ shop }}客服<small>{{ shop_en }}</small></div><a href="/" class="muted" style="font-weight:400;font-size:13px">回首頁</a></div>
+<div class="chat-banner">這是示範：實際上線時接在店家的 LINE 官方帳號</div>
+<div class="chat-log"></div><div class="chips"></div>
+<form><input placeholder="輸入訊息…" maxlength="1000" autocomplete="off"><button>送出</button></form>
+<div class="chat-note">客服機器人回答依店家資料；需要時會轉由真人處理。</div></div></div>
+<script src="/static/chat.js"></script></body></html>

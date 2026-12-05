@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}{% block main %}<h1>自動化 <span class="muted" style="font-size:13px;font-weight:400">詢價、客訴、批發訊息 → 分類 → 寫入試算表 → 通知老闆</span></h1>
+{% if saved %}<p class="tag ok" style="display:inline-block;margin-bottom:12px">設定已儲存</p>{% endif %}
+<table class="t"><tr><th>時間</th><th>來源</th><th>意圖</th><th>類別</th><th>急迫</th><th>摘要</th><th>試算表</th><th>通知</th><th>步驟</th></tr>
+{% for r in runs %}<tr><td class="n muted">{{ r.created }}</td><td class="n">{{ r.source }}</td><td class="n">{{ r.intent }}</td><td class="n">{{ r.category }}</td>
+<td class="n"><span class="tag {{ 'warn' if r.urgency=='高' }}">{{ r.urgency }}</span></td><td class="clip">{{ r.summary }}</td>
+<td class="n">{{ '✓' if r.sheet_ok else '—' }}</td><td class="n">{{ '✓' if r.notified_ok else '—' }}</td>
+<td class="n">{% for s in r.steps %}<span class="tag {{ 'ok' if s.ok else 'warn' }}" title="{{ s.error or '' }}">{{ s.step }}</span> {% endfor %}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">尚無執行紀錄。到首頁聊天說「我想詢價」並完成留資料，或填 <a href="/inquiry">/inquiry</a> 表單。</td></tr>{% endfor %}</table>
+
+<form class="panel" method="post" action="/admin/automation" style="margin-top:24px"><label style="margin-top:0">輸出與通知（紅字＝已開啟但環境變數尚未設定，會被略過）</label>
+{% for c in comps %}<p style="margin:6px 0"><label style="display:inline;font-size:14px;color:var(--ink)"><input type="checkbox" name="auto_{{ c.name }}" {{ 'checked' if c.on }}>
+{{ '試算表' if c.kind=='sheet' else '通知' }}・{{ c.label }}</label>
+{% if c.on and not c.configured %}<span class="err" style="font-size:12px">未設定</span>{% endif %}</p>{% endfor %}
+{% if cw %}<p style="margin:12px 0 0"><label style="display:inline;font-size:14px;color:var(--ink)"><input type="checkbox" name="chatwoot_mirror_all" {{ 'checked' if mirror }}> Chatwoot：鏡像所有對話（未勾選時只在轉真人時同步）</label></p>{% endif %}
+<div class="row"><button class="btn">儲存</button></div></form>
+
+<h1 style="font-size:15px">試算表預覽 <a class="btn ghost small" href="/admin/automation/sheet.csv" style="margin-left:12px">下載 CSV</a></h1>
+<div style="overflow-x:auto"><table class="t">{% for row in sheet %}{% set tg = 'th' if loop.first else 'td' %}<tr>{% for c in row %}<{{ tg }}>{{ c }}</{{ tg }}>{% endfor %}</tr>
+{% else %}<tr><td class="muted">還沒有資料列。</td></tr>{% endfor %}</table></div>
+
+<h1 style="font-size:15px;margin-top:28px">通知紀錄 <span class="tag warn" style="margin-left:8px">沙盒：以下訊息不會真的寄出</span></h1>
+<table class="t"><tr><th>時間</th><th>對象</th><th>主旨</th><th>內容</th></tr>
+{% for o in outbox %}<tr><td class="n muted">{{ o.created }}</td><td class="n">{{ '老闆' if o.kind=='owner' else o.recipient }}</td><td>{{ o.subject }}</td><td class="clip" style="max-width:360px">{{ o.body }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">尚無通知。</td></tr>{% endfor %}</table>{% endblock %}

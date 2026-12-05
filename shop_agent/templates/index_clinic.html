@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ shop }}</title><link rel="stylesheet" href="/static/style.css"></head><body>
+{% include "_strip.html" %}
+<header class="top"><div class="wrap"><a class="brand" href="/">{{ shop }}</a>
+<nav><a href="#price">自費價目</a><a href="#info">就診須知</a><a href="/inquiry">聯絡我們</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><div><span class="seal">示範診所</span><h1>看診時間、價目、預約，<br>問行政助理就好。</h1>
+<p>線上助理只回答行政問題。任何症狀、用藥或治療的問題，會直接轉給診所同仁，並通知櫃台。</p>
+<button class="btn" onclick="document.getElementById('launcher').click()">詢問行政助理</button></div>
+<div class="muted">看診時間<br><b style="color:var(--ink)">{{ hours }}</b><br><br>診所為自費診所，不使用健保。</div></section>
+<section class="cols" id="info"><div><h2>就診須知</h2><dl>
+{% for f in faqs %}<dt>{{ f.question }}</dt><dd>{{ f.answer }}</dd>{% endfor %}</dl></div>
+<div><h2>關於我們</h2><p class="muted">晨光牙醫診所是虛構的示範診所，用來展示 shop-agent 的診所行政模式：醫療相關問題一律轉真人。聯絡資料皆為假資料（0900-000-000）。</p></div></section>
+</main>
+<footer><div class="wrap">© 2026 {{ shop }} · 示範網站 · <a href="/inquiry">聯絡我們</a></div></footer>
+{% include "_widget.html" %}</body></html>

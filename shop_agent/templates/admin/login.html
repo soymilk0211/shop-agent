@@ -1,0 +1,6 @@
+{% extends "admin/base.html" %}{% block body %}<div class="login"><div class="brand" style="font-size:22px;margin-bottom:20px">{{ shop }} 後台</div>
+{% if disabled %}<p class="err">尚未設定 ADMIN_PASSWORD，後台已停用。</p>{% else %}
+<form method="post" action="/admin/login"><label>密碼</label><input type="password" name="password" autofocus>
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+{% if demo %}<p class="muted">展示模式的預設密碼是 demo。</p>{% endif %}
+<div class="row"><button class="btn">登入</button></div></form>{% endif %}</div>{% endblock %}

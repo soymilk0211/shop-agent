@@ -1,0 +1,4 @@
+{% extends "admin/base.html" %}{% block main %}<h1>詢價名單 <a class="btn small" href="/admin/leads.csv">匯出 CSV</a></h1>
+<table class="t"><tr><th>#</th><th>類型</th><th>品項</th><th>數量</th><th>姓名</th><th>聯絡方式</th><th>方便時段</th><th>時間</th></tr>
+{% for r in rows %}<tr><td>{{ r.id }}</td><td><span class="tag">{{ '批發' if r.kind=='wholesale' else '詢價' }}</span></td><td>{{ r.product }}</td><td>{{ r.quantity }}</td><td>{{ r.name }}</td><td>{{ r.contact }}</td><td>{{ r.contact_time }}</td><td class="n muted">{{ r.created }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">還沒有詢價。在聊天中說「我想詢價」即可試試。</td></tr>{% endfor %}</table>{% endblock %}

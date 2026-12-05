@@ -1,0 +1,10 @@
+{% extends "admin/base.html" %}{% block main %}
+<h1>店家資料 {% if not item %}<a class="btn small" href="/admin/docs/new">新增</a>{% endif %}</h1>
+<p class="muted">商品、價格與政策寫在這裡，段落之間空一行；客服會以段落為單位檢索並引用。</p>
+{% if item %}<form class="panel" method="post" action="/admin/docs/{{ item.id }}">
+<label>標題（也是引用時顯示的來源名稱）</label><input type="text" name="title" value="{{ item.title }}" required>
+<label>內容</label><textarea name="body" style="min-height:240px" required>{{ item.body }}</textarea>
+<div class="row"><button class="btn">儲存</button><a class="btn ghost" href="/admin/docs">取消</a></div></form>{% endif %}
+<table class="t"><tr><th>#</th><th>標題</th><th>內容</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.title }}</td><td class="clip">{{ r.body }}</td><td class="n"><a href="/admin/docs/{{ r.id }}">編輯</a>
+<form class="inline" method="post" action="/admin/docs/{{ r.id }}/delete" onsubmit="return confirm('刪除這份資料？')"><button class="btn ghost small danger">刪除</button></form></td></tr>{% endfor %}</table>{% endblock %}

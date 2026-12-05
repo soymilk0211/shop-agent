@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}{% block main %}<h1>設定 {% if saved %}<span class="tag ok">已儲存</span>{% endif %}</h1>
+<form method="post" action="/admin/settings" style="max-width:640px">
+<div class="panel"><b>示範範本（profile）</b><p class="muted">切換會用範本的 FAQ、店家資料與知識庫取代現有內容（對話與詢價名單保留）。資料表 CSV 不會被覆蓋。</p>
+<label>目前範本</label><select name="profile">{% for n in names %}<option value="{{ n }}" {{ 'selected' if n==profile }}>{{ pnames[n] }}（{{ n }}）</option>{% endfor %}</select></div>
+<div class="panel"><b>語言模型</b><p class="muted">不填金鑰即為展示模式（不呼叫任何外部服務）。金鑰只存在伺服器端。</p>
+<label>供應商</label><select name="llm_provider"><option value="openai" {{ 'selected' if v.llm_provider=='openai' }}>OpenAI 相容（OpenAI / Groq / OpenRouter / Ollama）</option><option value="gemini" {{ 'selected' if v.llm_provider=='gemini' }}>Google Gemini</option></select>
+<label>Base URL（僅 OpenAI 相容）</label><input type="text" name="llm_base_url" value="{{ v.llm_base_url }}">
+<label>模型</label><input type="text" name="llm_model" value="{{ v.llm_model }}">
+<label>API 金鑰{% if masked %}（目前：{{ masked }}，留空表示不變）{% endif %}</label><input type="password" name="llm_api_key" autocomplete="off" placeholder="{{ '已設定' if masked else '貼上金鑰' }}">
+{% if masked %}<label><input type="checkbox" name="clear_key" value="1"> 清除已儲存的金鑰</label>{% endif %}</div>
+<div class="panel"><b>店家與機器人</b>
+<label>店名</label><input type="text" name="shop_name" value="{{ v.shop_name }}">
+<label>英文店名</label><input type="text" name="shop_name_en" value="{{ v.shop_name_en }}">
+<label>歡迎訊息</label><input type="text" name="greeting" value="{{ v.greeting }}">
+<label>機器人語氣（persona）</label><textarea name="persona">{{ v.persona }}</textarea>
+<label>營業時間</label><input type="text" name="business_hours" value="{{ v.business_hours }}">
+<label>轉接真人訊息（{hours} 會替換為營業時間）</label><textarea name="handoff_message">{{ v.handoff_message }}</textarea>
+<label>詢價選項（逗號分隔，顯示為快速按鈕）</label><input type="text" name="product_choices" value="{{ v.product_choices }}"></div>
+<button class="btn">儲存設定</button></form>{% endblock %}
