@@ -5,7 +5,7 @@
 {% for name,t in tables.items() %}　{{ t.label }}：{{ t.rows|length }} 列，最後同步 {{ t.synced.strftime('%m/%d %H:%M') }}{% endfor %}</p>
 {% for name,head in heads.items() %}<h1 style="font-size:15px;margin-top:24px">{{ {'inventory':'庫存表','orders':'訂單表'}[name] }}
 <form class="inline" method="post" action="/admin/data/upload" enctype="multipart/form-data"><input type="hidden" name="table" value="{{ name }}">
-<input type="file" name="file" accept=".csv" required style="font-size:12px"> <button class="btn ghost small">上傳並取代 {{ name }}.csv</button></form></h1>
+<label class="file btn ghost small"><input type="file" name="file" accept=".csv" required onchange="this.parentNode.querySelector('.fname').textContent=this.files[0]?this.files[0].name:'尚未選擇'">選擇 CSV 檔<span class="fname">尚未選擇</span></label> <button class="btn ghost small">上傳並取代 {{ name }}.csv</button></form></h1>
 {% if errors.get(name) %}<p class="err">讀取失敗：{{ errors[name] }}　必要欄位：{{ head|join(', ') }}</p>
 {% elif tables.get(name) %}<div class="tabwrap"><table class="t"><tr><th>#</th>{% for h in head %}<th>{{ h }}</th>{% endfor %}</tr>
 {% for r in tables[name].rows %}<tr><td class="n muted">{{ r._row }}</td>{% for h in head %}<td class="n">{{ r[h] }}</td>{% endfor %}</tr>{% endfor %}</table></div>{% endif %}{% endfor %}

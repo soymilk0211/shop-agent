@@ -30,3 +30,22 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(47,93,80,.25);bor
 .side form{position:static;padding:0 12px}main{padding:18px 14px}.stats{grid-template-columns:repeat(2,1fr)}.t{display:block;overflow-x:auto}}
 .tag.bad{color:var(--seal);border-color:var(--seal)}
 .tabwrap{overflow-x:auto}.t td.clip.wide{max-width:none}
+/* layout: sidebar column fills the full page height, not only the first viewport */
+.shell{background:linear-gradient(to right,var(--card) 0 199px,var(--line) 199px 200px,transparent 200px)}
+.side{border-right:0;overflow-y:auto}
+main{min-width:0}
+.tscroll{overflow-x:auto;max-width:100%}.tscroll table.t{min-width:720px}
+/* admin thread: customer left (white), bot left (tinted), store staff right (green) */
+.thread .msg{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+.thread .msg.user{align-self:flex-start;background:#fff}
+.thread .msg.bot{align-self:flex-start;background:#f3f1ea}
+.thread .msg.human{align-self:flex-end;background:#e6efe9;border-color:#c9dbcf}
+.thread .msg .meta{font-size:11px;color:var(--muted);margin-bottom:2px}
+.thread .msg .src{font-size:12px;color:var(--muted);margin-top:6px;border-top:1px dashed var(--line);padding-top:4px}
+.thread .sys{align-self:center;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:3px 12px;background:transparent}
+/* file inputs: hide the native English button, show a styled zh label */
+.file{display:inline-flex;align-items:center;gap:10px}
+.file input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.file .fname{font-size:13px;color:var(--muted)}
+@media (max-width:760px){.shell{background:none}.side{height:auto;position:static}}
+.tabwrap{overflow-x:auto;max-width:100%}

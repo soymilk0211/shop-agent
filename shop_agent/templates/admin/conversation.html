@@ -1,6 +1,6 @@
 {% extends "admin/base.html" %}{% block main %}<h1>對話 #{{ c.id }} · {{ c.channel }}
 <span>{% if c.human_taken_over %}<span class="tag ok">真人接手中</span>{% elif c.needs_human %}<span class="tag warn">待真人處理</span>{% endif %}</span></h1>
-<div class="thread">{% for m in msgs %}<div class="msg {{ m.role }}"><div class="meta">{{ {'user':'客人','bot':'機器人','human':'店家'}[m.role] }} · {{ m.created }}</div>{{ m.text }}
+<div class="thread">{% for m in msgs %}<div class="msg {{ m.role }}"><div class="meta">{{ {'user':'客人','bot':'機器人','human':'店家'}[m.role] }} · {{ m.created|lt }}</div>{{ m.text }}
 {% if m.sources %}<div class="src">來源：{% for x in m.sources %}[{{ loop.index }}] {{ x.title }}{{ '　' if not loop.last }}{% endfor %}</div>{% endif %}</div>{% endfor %}</div>
 {% for l in leads %}<p class="panel">已建立詢價：{{ l.product }} × {{ l.quantity }} · {{ l.name }} · {{ l.contact }} · {{ l.contact_time }}</p>{% endfor %}
 <form class="panel" method="post" action="/admin/conversations/{{ c.id }}/reply"><label>以真人身分回覆（送出後機器人停止回答此對話）</label>

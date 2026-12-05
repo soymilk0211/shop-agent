@@ -1,3 +1,4 @@
+from .config import now_local_iso
 """Automation pipeline: classify -> append to a sheet -> notify the owner (+ sandboxed customer auto-reply).
 Every sink/notifier is isolated: one failing never breaks the others, the chat, or the run record."""
 import csv
@@ -234,7 +235,7 @@ def execute(db, ctx: dict) -> int:
         step("classify", lambda: c.update(classify(db, ctx["message"], ctx.get("hint"))))
     if not c:
         c = classify_rules(ctx["message"], ctx.get("hint"))
-    row = {"time": datetime.now().isoformat(timespec="seconds"), "source": ctx["source"], "name": ctx.get("name", ""),
+    row = {"time": now_local_iso(), "source": ctx["source"], "name": ctx.get("name", ""),
            "contact": ctx.get("contact", ""), "product": ctx.get("product", ""), "quantity": ctx.get("quantity", ""),
            "message": ctx["message"], **c}
 

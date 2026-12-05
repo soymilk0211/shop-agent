@@ -2,5 +2,5 @@
 <span><a class="btn ghost small" href="/admin/conversations">全部</a> <a class="btn ghost small" href="/admin/conversations?flag=human">待真人處理</a></span></h1>
 <table class="t"><tr><th>#</th><th>頻道</th><th>最後訊息</th><th>訊息數</th><th>狀態</th><th>更新</th></tr>
 {% for c in rows %}<tr><td><a href="/admin/conversations/{{ c.id }}">{{ c.id }}</a></td><td>{{ c.channel }}</td><td class="clip">{{ c.last }}</td><td>{{ c.n }}</td>
-<td>{% if c.human_taken_over %}<span class="tag ok">真人接手</span>{% elif c.needs_human %}<span class="tag warn">待真人處理</span>{% else %}<span class="tag">機器人</span>{% endif %}</td><td class="n muted">{{ c.updated }}</td></tr>
+<td>{% if c.human_taken_over %}<span class="tag ok">真人接手</span>{% elif c.needs_human %}<span class="tag warn">待真人處理</span>{% else %}<span class="tag">機器人</span>{% endif %}</td><td class="n muted">{{ c.updated|lt }}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">沒有對話。</td></tr>{% endfor %}</table>{% endblock %}

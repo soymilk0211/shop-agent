@@ -44,6 +44,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
     app.state.db = db
     app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
     tpl = Jinja2Templates(directory=BASE / "templates")
+    from .config import localtime as _lt
+    tpl.env.filters["lt"] = _lt
     fails: dict[str, list[float]] = {}
     inq_hits: dict[str, list[float]] = {}
 
@@ -251,6 +253,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
             "messages_today": n("SELECT COUNT(*) n FROM messages WHERE date(created)=date('now')"),
             "faq": n("SELECT COUNT(*) n FROM faq"),
             "convs_today": n("SELECT COUNT(*) n FROM conversations WHERE date(created)=date('now')"),
+            "handoffs_today": n("SELECT COUNT(*) n FROM outbox WHERE subject LIKE '【需要真人】%' AND date(created)=date('now')"),
             "leads_today": n("SELECT COUNT(*) n FROM leads WHERE date(created)=date('now')"),
             "runs": n("SELECT COUNT(*) n FROM pipeline_runs"),
             "unanswered": unanswered.open_count(db),

@@ -1,16 +1,16 @@
 {% extends "admin/base.html" %}{% block main %}<h1>知識庫 <span class="muted" style="font-size:13px;font-weight:400">機器人回答時會引用這裡的內容</span></h1>
 {% if error %}<p class="err">{{ error }}</p>{% endif %}
 <table class="t"><tr><th>文件</th><th>類型</th><th>片段數</th><th>建立</th><th></th></tr>
-{% for d in docs %}<tr><td>{{ d.title }}</td><td class="n"><span class="tag">{{ d.kind }}</span></td><td class="n">{{ d.chunks }}</td><td class="n muted">{{ d.created }}</td>
+{% for d in docs %}<tr><td>{{ d.title }}</td><td class="n"><span class="tag">{{ d.kind }}</span></td><td class="n">{{ d.chunks }}</td><td class="n muted">{{ d.created|lt }}</td>
 <td class="n"><form class="inline" method="post" action="/admin/kb/{{ d.id }}/delete" onsubmit="return confirm('刪除這份文件與它的所有片段？')"><button class="btn ghost small">刪除</button></form></td></tr>
 {% else %}<tr><td colspan="5" class="muted">還沒有文件。</td></tr>{% endfor %}</table>
 <form class="panel" method="post" action="/admin/kb/upload" enctype="multipart/form-data" style="margin-top:24px">
-<label>上傳檔案（.md .txt .csv .pdf，2 MB 內；CSV 每一列會成為一個片段，適合商品目錄）</label><input type="file" name="file" accept=".md,.txt,.csv,.pdf">
+<label>上傳檔案（.md .txt .csv .pdf，2 MB 內；CSV 每一列會成為一個片段，適合商品目錄）</label><div><label class="file btn ghost small"><input type="file" name="file" accept=".md,.txt,.csv,.pdf" onchange="this.parentNode.querySelector('.fname').textContent=this.files[0]?this.files[0].name:'尚未選擇'">選擇檔案<span class="fname">尚未選擇</span></label></div>
 <label>或直接貼上文字</label><textarea name="text" placeholder="貼上政策、說明文字…" style="min-height:80px"></textarea>
 <label>標題（選填，預設用檔名）</label><input type="text" name="title" maxlength="80">
 <div class="row"><button class="btn">加入知識庫</button></div></form>
 <form class="panel" method="get" action="/admin/kb"><label>試問：輸入顧客可能會問的問題，看會取回哪些片段</label>
-<div class="row" style="margin-top:4px"><input type="text" name="q" value="{{ q }}" placeholder="例如：梨山高冷茶多少錢"><button class="btn">試問</button></div>
+<div class="row" style="margin-top:4px"><input type="text" name="q" value="{{ q }}" placeholder="例如：運費怎麼算"><button class="btn">試問</button></div>
 {% if q %}<table class="t" style="margin-top:16px"><tr><th>#</th><th>來源</th><th>片段</th><th>分數</th><th>信心</th></tr>
 {% for h in hits %}<tr><td class="n">{{ loop.index }}</td><td>{{ h.label }}</td><td>{{ h.text[:140] }}</td><td class="n">{{ h.score }}</td><td class="n">{{ h.conf }}%</td></tr>
 {% else %}<tr><td colspan="5" class="muted">沒有符合的片段，機器人會轉交真人。</td></tr>{% endfor %}</table>
