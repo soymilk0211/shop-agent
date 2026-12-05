@@ -6,6 +6,10 @@
 
 內建兩個虛構示範：LINE 小網拍「霧島小舖 Kirishima Select」（保養品＋簡單衣物）與自費牙醫「晨光牙醫診所（虛構）」行政助理。所有人名、電話、地址皆為假資料。
 
+![demo：問現貨 → 問出貨 → 轉真人](docs/demo.gif)
+
+**教學影片（4 分半，繁中字幕）**：[docs/tutorial.mp4](docs/tutorial.mp4)：客人問現貨、問出貨、生氣轉真人並通知老闆、後台設定、自動寫進試算表、診所模式、部署。
+
 ![查庫存](docs/screenshots/chat-stock.png)
 
 ## 解決什麼問題
@@ -50,7 +54,6 @@ docker compose up
 
 `make run` / `make test` 也可用。後台 `/admin`：展示模式預設密碼 `demo`；設定了金鑰後必須設定 `ADMIN_PASSWORD`，否則後台停用。首頁上方的「網拍店／診所」可切換示範範本（展示模式；正式環境只有登入的管理員能切換）。`SHOP_PROFILE=shop|clinic|tea` 決定第一次啟動的範本；之後在後台「設定」切換（會以範本的 FAQ、店家資料與知識庫取代現有內容，CSV 資料表不會被覆蓋）。
 
-![demo](docs/demo.gif)  教學影片：[docs/tutorial.mp4](docs/tutorial.mp4)
 
 ### 不用 API 金鑰就能試的問題（展示模式）
 
@@ -261,6 +264,8 @@ Small LINE shops lose customers who ask "is this in stock?" at midnight, and dro
 docker compose up
 ```
 
+Demo GIF: `docs/demo.gif` · 4.5-min tutorial (Traditional Chinese subtitles, no voiceover): [docs/tutorial.mp4](docs/tutorial.mp4)
+
 Admin: `/admin` (demo password `demo` in demo mode; set `ADMIN_PASSWORD` once an LLM key is configured). Switch demo profiles with the 網拍店 / 診所 switch in the demo-page header or in admin Settings. `SHOP_PROFILE=shop|clinic|tea` picks the profile on first run.
 
 ## Your own data
@@ -292,3 +297,7 @@ Rule-based medical detection errs on the side of handing off. No booking flow in
 WhatsApp Cloud API adapter, proactive restock notifications, embeddings retrieval.
 
 License: MIT © 2026 soymilk0211
+
+---
+
+教學影片配樂：Erik Satie《Gymnopédie No. 1》，Wikimedia Commons 使用者 Teknopazzo 演奏錄音，CC0 1.0（[來源](https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg)）。影片無 AI 配音。 / Tutorial music: Satie, Gymnopédie No. 1, recording by Teknopazzo on Wikimedia Commons, CC0 1.0.

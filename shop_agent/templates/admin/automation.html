@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}{% block main %}<h1>自動化 <span class="muted" style="font-size:13px;font-weight:400">詢價、客訴、批發訊息 → 分類 → 寫入試算表 → 通知老闆</span></h1>
 {% if saved %}<p class="tag ok" style="display:inline-block;margin-bottom:12px">設定已儲存</p>{% endif %}
 <table class="t"><tr><th>時間</th><th>來源</th><th>意圖</th><th>類別</th><th>急迫</th><th>摘要</th><th>試算表</th><th>通知</th><th>步驟</th></tr>
-{% for r in runs %}<tr><td class="n muted">{{ r.created|lt }}</td><td class="n">{{ r.source }}</td><td class="n">{{ r.intent }}</td><td class="n">{{ r.category }}</td>
+{% for r in runs %}<tr><td class="n muted">{{ r.created|lt }}</td><td class="n">{{ r.source }}</td><td class="n">{{ r.intent|intent_zh }}</td><td class="n">{{ r.category }}</td>
 <td class="n"><span class="tag {{ 'warn' if r.urgency=='高' }}">{{ r.urgency }}</span></td><td class="clip">{{ r.summary }}</td>
 <td class="n">{{ '✓' if r.sheet_ok else '—' }}</td><td class="n">{{ '✓' if r.notified_ok else '—' }}</td>
 <td class="n">{% for s in r.steps %}<span class="tag {{ 'ok' if s.ok else 'warn' }}" title="{{ s.error or '' }}">{{ s.step }}</span> {% endfor %}</td></tr>

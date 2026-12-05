@@ -46,6 +46,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
     tpl = Jinja2Templates(directory=BASE / "templates")
     from .config import localtime as _lt
     tpl.env.filters["lt"] = _lt
+    tpl.env.filters["intent_zh"] = lambda x: {"quote": "詢價", "wholesale": "批發", "order_status": "查訂單", "complaint": "客訴", "restock": "補貨通知", "stock": "問庫存", "human": "要真人", "faq": "一般問題", "medical": "醫療問題", "lead": "留資"}.get(x or "", x or "")
     fails: dict[str, list[float]] = {}
     inq_hits: dict[str, list[float]] = {}
 
@@ -161,7 +162,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
         conv = agent.get_conversation(db, "form", secrets.token_hex(8))
         agent.add_message(db, conv["id"], "user", v["message"])
         db.x("UPDATE conversations SET needs_human=1 WHERE id=?", (conv["id"],))
-        hint = {c_: i for i, c_ in pipeline.INTENT_CAT.items()}.get(v["category"])
+        hint = {"詢價": "quote", "批發": "wholesale", "訂單問題": "order_status", "客訴": "complaint"}.get(v["category"])
         pipeline.execute(db, {"source": "form", "conv_id": conv["id"], "message": v["message"], "name": v["name"], "contact": c, "hint": hint})
         try:
             chatwoot.sync(db, conv["id"], handoff=True)
