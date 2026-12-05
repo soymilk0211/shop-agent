@@ -197,7 +197,8 @@ def respond(db, conv_id: int, state: dict, text: str) -> Reply:
     if p["guard"] and intents.is_medical(t):
         return medical_reply(db, t)
     flow = state.get("flow")
-    intent = detect(text)
+    quiet = flow or state.get("order") or GREET.match(t) or THANKS.match(t)  # nothing to classify mid-flow
+    intent = detect(text) if quiet else intents.detect_llm(db, text)
     if intent == "stock" and not p["data"]:
         intent = "faq"
     if p["data"] and intent == "faq" and tools.ORDER_ID.search(t):

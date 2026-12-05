@@ -51,8 +51,10 @@ def test_llm_handoff_token_and_failure_fallback(client, monkeypatch):
 
 def test_no_llm_call_when_nothing_retrieved(client, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "sk-x")
-    monkeypatch.setattr(httpx, "post", lambda *a, **k: (_ for _ in ()).throw(AssertionError("should not call")))
+    calls = []
+    monkeypatch.setattr(httpx, "post", fake(calls, {}, status=500))
     assert say(client, "今天天氣如何")["handoff"]
+    assert len(calls) == 1 and calls[0][1]["json"]["max_tokens"] == 50  # only the intent classifier; no answer call
 
 
 def test_mask():

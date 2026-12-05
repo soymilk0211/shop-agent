@@ -86,6 +86,8 @@ docker compose up
 | 庫存／訂單 | 規則查表，附出處 | 同左（工具以意圖預先路由，不交給模型決定，驗證無法被繞過） |
 | 費用 | 無 | 依你的供應商計費（用的是店家自己的金鑰） |
 
+**意圖判斷**：以加權關鍵線索評分（「我的東西寄出了嗎」「還沒收到貨」都會判成訂單查詢），不需金鑰。有設定金鑰時，只有信心低（沒線索或平手）的訊息才多一次極短的分類呼叫（5 秒逾時、temperature 0、依文字快取，失敗就沿用規則結果）；診所的醫療問題永遠不送模型。
+
 `.env` 範例（見 `.env.example`）：`LLM_PROVIDER=openai|gemini`、`LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`。Ollama 可用 `LLM_BASE_URL=http://localhost:11434/v1` 且不需金鑰。後台儲存的值優先於環境變數；金鑰只存在伺服器端，頁面只顯示遮罩。
 
 ## 資料隱私
@@ -255,6 +257,7 @@ Small LINE shops lose customers who ask "is this in stock?" at midnight, and dro
 - **Clinic mode**: administrative answers only (hours, self-pay prices, booking, what to bring, parking, insurance basics). A rule-based detector runs before any retrieval or LLM call; symptom, medication, diagnosis or treatment questions are never answered, never sent to an LLM, and handed off with owner notification; urgent wording advises phoning the clinic or emergency services
 - **Automation**: inquiries and restock leads (web chat, LINE/Telegram, the `/inquiry` form) go classify → append to a CSV or Google Sheet → notify the owner; admin → 自動化 shows each run
 - Offline BM25 retrieval, knowledge base upload (md/txt/csv/pdf), optional Chatwoot mirroring, Telegram, LINE (HMAC-verified), WhatsApp stub
+- Intent detection is weighted-cue scoring (no key needed). With a key, only low-confidence messages (no cue or a tie) get one short cached classification call (5 s timeout, temperature 0); any failure keeps the rule result, and clinic medical messages never go to the LLM
 - Own-key LLM mode (OpenAI-compatible or Gemini). Stock and order tools are **pre-routed by intent** rather than left to the model, so verification cannot be skipped and other customers' rows never reach the model
 
 ## Quick start

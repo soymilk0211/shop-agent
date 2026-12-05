@@ -37,7 +37,8 @@ def llm_config(db) -> dict | None:
     return {"provider": provider, "base_url": base.rstrip("/"), "api_key": key, "model": model}
 
 
-def complete(cfg: dict, system: str, history: list[dict]) -> str:
+def complete(cfg: dict, system: str, history: list[dict], temperature: float = 0.2, max_tokens: int | None = None,
+             timeout: float = TIMEOUT) -> str:
     """history: [{role: 'user'|'assistant', content}]"""
     try:
         if cfg["provider"] == "gemini":
@@ -46,12 +47,15 @@ def complete(cfg: dict, system: str, history: list[dict]) -> str:
                 "systemInstruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]} for m in history],
             }
-            r = httpx.post(url, json=body, headers={"x-goog-api-key": cfg["api_key"]}, timeout=TIMEOUT)
+            body["generationConfig"] = {"temperature": temperature, **({"maxOutputTokens": max_tokens} if max_tokens else {})}
+            r = httpx.post(url, json=body, headers={"x-goog-api-key": cfg["api_key"]}, timeout=timeout)
             r.raise_for_status()
             return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-        body = {"model": cfg["model"], "temperature": 0.2, "messages": [{"role": "system", "content": system}] + history}
+        body = {"model": cfg["model"], "temperature": temperature, "messages": [{"role": "system", "content": system}] + history}
+        if max_tokens:
+            body["max_tokens"] = max_tokens
         headers = {"Authorization": f"Bearer {cfg['api_key']}"} if cfg["api_key"] else {}
-        r = httpx.post(cfg["base_url"] + "/chat/completions", json=body, headers=headers, timeout=TIMEOUT)
+        r = httpx.post(cfg["base_url"] + "/chat/completions", json=body, headers=headers, timeout=timeout)
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"].strip()
     except (httpx.HTTPError, KeyError, IndexError, ValueError) as e:
