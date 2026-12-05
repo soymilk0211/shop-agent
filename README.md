@@ -301,4 +301,4 @@ License: MIT © 2026 soymilk0211
 
 ---
 
-教學影片配樂：Erik Satie《Gymnopédie No. 1》，Wikimedia Commons 使用者 Teknopazzo 演奏錄音，CC0 1.0（[來源](https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg)）。影片無 AI 配音。 / Tutorial music: Satie, Gymnopédie No. 1, recording by Teknopazzo on Wikimedia Commons, CC0 1.0.
+教學影片配樂：Erik Satie《Gymnopédie No. 1》與《No. 3》，Wikimedia Commons 使用者 Teknopazzo 演奏錄音，CC0 1.0（[No. 1](https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg)、[No. 3](https://commons.wikimedia.org/wiki/File:Gymnop%C3%A9die_no.3.ogg)）。影片無 AI 配音。 / Tutorial music: Satie, Gymnopédie No. 1 and No. 3, recordings by Teknopazzo on Wikimedia Commons, CC0 1.0.
