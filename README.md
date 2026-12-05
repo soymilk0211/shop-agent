@@ -8,7 +8,7 @@
 
 ![demo：問現貨 → 問出貨 → 轉真人](docs/demo.gif)
 
-**教學影片（4 分半，繁中字幕）**：客人問現貨、問出貨、生氣轉真人並通知老闆、後台設定、自動寫進試算表、診所模式、部署。影片連結：https://youtu.be/PM-xpvSxXV4（待補）
+**教學影片（4 分半，繁中字幕）**：客人問現貨、問出貨、生氣轉真人並通知老闆、後台設定、自動寫進試算表、診所模式、部署。影片連結：https://youtu.be/PM-xpvSxXV4
 
 ![查庫存](docs/screenshots/chat-stock.png)
 
@@ -268,7 +268,7 @@ Small LINE shops lose customers who ask "is this in stock?" at midnight, and dro
 docker compose up
 ```
 
-Demo GIF: `docs/demo.gif` · 4.5-min tutorial (Traditional Chinese subtitles, no voiceover): https://youtu.be/PM-xpvSxXV4 (coming soon)
+Demo GIF: `docs/demo.gif` · 4.5-min tutorial (Traditional Chinese subtitles, no voiceover): https://youtu.be/PM-xpvSxXV4
 
 Admin: `/admin` (demo password `demo` in demo mode; set `ADMIN_PASSWORD` once an LLM key is configured; the admin is disabled otherwise). `PUBLIC_URL` (default `http://localhost:8000`) sets the link in owner notifications. `make run` / `make test` exist in the Makefile. Switch demo profiles with the 網拍店 / 診所 switch in the demo-page header or in admin Settings. `SHOP_PROFILE=shop|clinic|tea` picks the profile on first run.
 
