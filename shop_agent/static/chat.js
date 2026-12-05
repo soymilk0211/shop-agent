@@ -47,6 +47,7 @@
     input.focus();
   };
   setInterval(poll,5000);
+  window.saAsk=function(t){var w=document.getElementById('widget'),l=document.getElementById('launcher');if(w&&l&&!w.classList.contains('open'))l.click();send(t)};
   var launcher=document.getElementById('launcher'),widget=document.getElementById('widget');
   if(launcher){
     launcher.onclick=function(){var o=widget.classList.toggle('open');launcher.textContent=o?'關閉':'線上客服';if(o)saOpen()};

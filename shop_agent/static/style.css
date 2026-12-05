@@ -83,3 +83,42 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 .demo-strip .switch{display:inline-flex;gap:2px;margin:0}
 .demo-strip .switch button{font:12px var(--sans);background:transparent;border:1px solid #6f6a60;color:#d9d3c6;padding:0 10px;cursor:pointer;border-radius:2px}
 .demo-strip .switch button.on{background:#d9d3c6;color:var(--ink)}
+/* shop landing: catalogue / printed-menu feel (scoped to body.shop) */
+.shop .wrap{max-width:1180px;padding:0 32px}
+.shop .intro{padding:72px 0 48px;border-bottom:1px solid var(--ink)}
+.shop .kicker{margin:0 0 20px;font-size:12.5px;letter-spacing:.22em;color:var(--seal)}
+.shop h1{font-family:var(--serif);font-weight:500;font-size:56px;letter-spacing:.06em;line-height:1.25}
+.shop .lede{max-width:30em;margin:22px 0 0;color:var(--muted)}
+.shop .grid{display:grid;grid-template-columns:300px 1fr;gap:72px;padding:48px 0 24px}
+.shop h2{font-family:var(--serif);font-weight:500;font-size:17px;letter-spacing:.1em}
+.sr{position:absolute;left:-9999px}
+.side{align-self:start;position:sticky;top:24px}
+.ask{border:1px solid var(--ink);padding:20px 20px 16px}
+.ask p{margin:8px 0;font-size:13.5px;color:var(--muted)}
+.ask ul{list-style:none;margin:12px 0;padding:0}
+.ask li+li{border-top:1px dotted var(--line)}
+.ask button{display:block;width:100%;text-align:left;font:14.5px/1.5 var(--sans);color:var(--ink);background:none;border:0;padding:9px 0 9px 16px;cursor:pointer;position:relative}
+.ask button:before{content:"「";position:absolute;left:0;color:var(--seal)}
+.ask button:after{content:"」";color:var(--seal)}
+.ask button:hover{color:var(--accent)}
+.hours{margin-top:28px}.hours p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.fine{font-size:12.5px;color:var(--muted)}
+.grp+.grp{margin-top:44px}
+.grp h3{font:500 13px var(--sans);letter-spacing:.3em;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--ink)}
+.grp ol{list-style:none;margin:0;padding:0}
+.item{padding:16px 0;border-bottom:1px solid var(--line)}
+.row1{display:flex;align-items:baseline;gap:10px}
+.nm{font-family:var(--serif);font-size:19px;letter-spacing:.04em}
+.lead{flex:1;border-bottom:1px dotted #b9b2a2;transform:translateY(-4px);min-width:16px}
+.pr{font:500 17px var(--serif);font-variant-numeric:tabular-nums}.pr:before{content:"NT$ ";font-size:12px;color:var(--muted)}
+.row2{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-top:5px;font-size:13px;color:var(--muted)}
+.sku{font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.vars{display:flex;flex-wrap:wrap;gap:2px 12px}
+.v.x{text-decoration:line-through;text-decoration-color:#b9b2a2}
+.sw{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #bdb6a6;margin-right:5px}
+.st{margin-left:auto;color:var(--accent);font-weight:600}.st.low{color:#9a6a1c}
+.item.out .st{color:var(--seal)}.item.out .nm{color:#6f6a60}
+.nt{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.sync{margin-top:20px}
+@media(max-width:900px){.shop .grid{grid-template-columns:1fr;gap:36px}.side{position:static}}
+@media(max-width:700px){.shop .wrap{padding:0 20px}.shop .intro{padding:40px 0 32px}.shop h1{font-size:36px}.st{margin-left:0;width:100%}.nm{font-size:17px}}

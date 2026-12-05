@@ -49,3 +49,13 @@ def localtime(value, fmt: str = "%Y-%m-%d %H:%M") -> str:
 
 def now_local_iso() -> str:
     return _dt.now(_tz.utc).astimezone(display_tz()).isoformat(timespec="seconds")
+
+
+def local_day_bounds(now=None) -> tuple[str, str]:
+    """[start, end) of the display-timezone calendar day containing `now`, as UTC 'YYYY-MM-DD HH:MM:SS' (matches SQLite CURRENT_TIMESTAMP)."""
+    from datetime import timedelta
+    n = (now or _dt.now(_tz.utc))
+    n = (n.replace(tzinfo=_tz.utc) if n.tzinfo is None else n).astimezone(display_tz())
+    start = n.replace(hour=0, minute=0, second=0, microsecond=0)
+    f = lambda d: d.astimezone(_tz.utc).strftime("%Y-%m-%d %H:%M:%S")
+    return f(start), f(start + timedelta(days=1))  # shortcut: +24h, off by an hour only on a DST-change day

@@ -229,3 +229,22 @@ def test_data_pages_require_login(shop):
     for p in ("/admin/data", "/admin/unanswered"):
         assert c.get(p, follow_redirects=False).status_code == 303
     assert c.post("/admin/data/upload", data={"table": "orders"}, files={"file": ("x.csv", b"x")}, follow_redirects=False).status_code == 303
+
+
+def test_local_day_bounds_taipei():
+    from datetime import datetime, timezone
+    from shop_agent.config import local_day_bounds
+    t0, t1 = local_day_bounds(datetime(2026, 12, 5, 16, 30, tzinfo=timezone.utc))  # 12/06 00:30 Taipei
+    assert (t0, t1) == ("2026-12-05 16:00:00", "2026-12-06 16:00:00")
+    t0, t1 = local_day_bounds(datetime(2026, 12, 5, 15, 59, 59, tzinfo=timezone.utc))
+    assert (t0, t1) == ("2026-12-04 16:00:00", "2026-12-05 16:00:00")
+
+
+def test_today_counts_use_local_midnight(db):
+    from datetime import datetime, timezone
+    from shop_agent.config import local_day_bounds
+    for ts in ("2026-12-05 15:59:59", "2026-12-05 16:00:01"):
+        db.x("INSERT INTO leads(name,created) VALUES('t',?)", (ts,))
+    t0, t1 = local_day_bounds(datetime(2026, 12, 5, 20, 0, tzinfo=timezone.utc))  # 12/06 04:00 Taipei
+    n = db.one("SELECT COUNT(*) n FROM leads WHERE created >= ? AND created < ?", (t0, t1))["n"]
+    assert n == 1  # only the 16:00:01 UTC row is on Taipei's 12/06

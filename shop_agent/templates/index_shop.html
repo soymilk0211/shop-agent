@@ -1,16 +1,34 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ shop }} {{ shop_en }}</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<title>{{ shop }} {{ shop_en }}</title><link rel="stylesheet" href="/static/style.css"></head><body class="shop">
 {% include "_strip.html" %}
 <header class="top"><div class="wrap"><a class="brand" href="/">{{ shop }}<small>{{ shop_en }}</small></a>
-<nav><a href="#products">商品</a><a href="#info">購物須知</a><a href="/inquiry">聯絡我們</a></nav></div></header>
+<nav><a href="#products">商品目錄</a><a href="#info">購物須知</a><a href="/inquiry">聯絡我們</a></nav></div></header>
 <main class="wrap">
-<section class="hero"><div><span class="seal">LINE 小網拍</span><h1>日常保養，<br>與耐穿的簡單衣物。</h1>
-<p>少量選品、標示清楚。想知道有沒有貨、訂單到哪了，直接問客服，不用等店主回訊息。</p>
-<button class="btn" onclick="document.getElementById('launcher').click()">詢問線上客服</button></div>
-<div class="muted">客服時間<br><b style="color:var(--ink)">{{ hours }}</b><br><br>庫存與訂單進度由客服直接查詢店家的資料表，並附上出處。</div></section>
-<section class="products" id="products"><table>
-{% for c in catalog %}<tr><td>{{ c.name }}<small>{{ c.variants|select|join('、') }}{% if c.note %}　{{ c.note }}{% endif %}</small></td><td>{% if c.price %}NT${{ '{:,}'.format(c.price) }}{% endif %}</td></tr>
-{% endfor %}</table></section>
+<section class="intro"><p class="kicker">LINE 小網拍 · 保養品與簡單衣物</p>
+<h1>少量選品，<br>標示清楚。</h1>
+<p class="lede">每一項都寫明規格與現有數量。買之前想確認、買之後想追蹤，直接在 LINE 上問就好。</p></section>
+<div class="grid">
+<aside class="side">
+<section class="ask"><h2>在 LINE 上直接問</h2>
+<p>客服會對照店裡的庫存表與訂單表回答，並註明出處。點一句試試：</p>
+<ul>{% for q in chips %}<li><button type="button" onclick="saAsk(this.textContent)">{{ q }}</button></li>{% endfor %}</ul>
+<p class="fine">訂單查詢需訂單編號與手機末四碼。</p></section>
+<section class="hours"><h2>客服時間</h2><p>{{ hours }}</p></section>
+</aside>
+<section class="catalog" id="products"><h2 class="sr">商品目錄</h2>
+{% set groups = [('SK','保養'),('CL','衣物')] %}
+{% for pre, gname in groups %}{% set items = catalog|selectattr('grp','equalto',pre)|list %}{% if items %}
+<div class="grp"><h3>{{ gname }}</h3><ol>
+{% for c in items %}<li class="item{% if c.stock<=0 %} out{% endif %}">
+<div class="row1"><span class="nm">{{ c.name }}</span><i class="lead"></i><span class="pr">{% if c.price %}{{ '{:,}'.format(c.price) }}{% if c.multi %} 起{% endif %}{% endif %}</span></div>
+<div class="row2"><span class="sku">{{ c.sku }}</span>
+{% if c.multi or c.variants[0].sw %}<span class="vars">{% for v in c.variants %}<span class="v{% if v.stock<=0 %} x{% endif %}">{% if v.sw %}<b class="sw" style="background:{{ v.sw }}"></b>{% endif %}{{ v.label }}</span>{% endfor %}</span>
+{% else %}<span class="vars"><span class="v">{{ c.variants[0].label }}</span></span>{% endif %}
+<span class="st {{ 'low' if 0<c.stock<=3 else '' }}">{% if c.stock>0 %}現貨 {{ c.stock }}{% else %}缺貨{% if c.restock_md %} · {{ c.restock_md }} 補貨{% endif %}{% endif %}</span></div>
+{% if c.note %}<p class="nt">{{ c.note }}</p>{% endif %}
+</li>{% endfor %}</ol></div>{% endif %}{% endfor %}
+<p class="fine sync">數量取自店裡的庫存表，與客服查到的是同一份。</p>
+</section></div>
 <section class="cols" id="info"><div><h2>購物須知</h2><dl>
 {% for f in faqs %}<dt>{{ f.question }}</dt><dd>{{ f.answer }}</dd>{% endfor %}</dl></div>
 <div><h2>關於我們</h2><p class="muted">霧島小舖是虛構的示範店家，用來展示 shop-agent：會查店家自己的庫存與訂單表的 LINE 客服機器人。聯絡資料皆為假資料（0900-000-000、hello@example.com）。</p></div></section>

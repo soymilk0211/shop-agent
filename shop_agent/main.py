@@ -17,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from . import agent, chatwoot, datasource, kb, llm, pipeline, profiles, unanswered
 from .channels import (CHANNELS, parse_line, parse_telegram, safe_send, verify_line_signature,
                        verify_telegram_secret)
-from .config import env, load_dotenv
+from .config import env, load_dotenv, local_day_bounds
 from .db import DB
 from .retrieval import get_index
 from .seed import seed
@@ -83,6 +83,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
                    can_switch=admin_password() == "demo" or logged_in(request), switchable=["shop", "clinic"], pnames={n: profiles.get(n)["label"] for n in profiles.NAMES})
         return tpl.TemplateResponse(request, name, ctx)
 
+    SWATCH = {"米白": "#e9e1cf", "白": "#f4f1ea", "黑": "#2b2a27", "灰": "#9a9892", "駝": "#b58d62", "卡其": "#c2ad82"}
+
     def catalog():
         """Landing-page product list read from the shop's own inventory table."""
         try:
@@ -91,10 +93,25 @@ def create_app(db_path: str | None = None) -> FastAPI:
             return []
         out: dict[str, dict] = {}
         for r in rows:
-            c = out.setdefault(r["name"], {"name": r["name"], "variants": [], "price": None, "note": r["note"]})
-            c["variants"].append(r["variant"])
+            c = out.setdefault(r["name"], {"name": r["name"], "sku": r["sku"], "variants": [], "price": None, "note": "", "stock": 0, "restock": ""})
+            try:
+                st = int(float(r["stock"]))
+            except ValueError:
+                st = 0
+            c["variants"].append({"label": r["variant"], "stock": st, "sw": next((h for k, h in SWATCH.items() if r["variant"].startswith(k)), "")})
+            c["stock"] += st
+            if st <= 0 and r["restock_date"] and (not c["restock"] or r["restock_date"] < c["restock"]):
+                c["restock"] = r["restock_date"]
+            if r["note"] and not (st > 0 and "補貨" in r["note"]):  # a variant's restock note must not label an in-stock variant
+                c["note"] = c["note"] or r["note"]
             if r["price"].isdigit():
                 c["price"] = min(c["price"] or 10**9, int(r["price"]))
+        for c in out.values():
+            if c["stock"] > 0 and "補貨" in c["note"]:
+                c["note"] = ""
+            c["restock_md"] = c["restock"][5:].replace("-", "/") if c["stock"] <= 0 and c["restock"] else ""
+            c["grp"] = c["sku"][:2]
+            c["multi"] = len({v["label"] for v in c["variants"]}) > 1
         return list(out.values())
 
     # ---------- public ----------
@@ -246,16 +263,17 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     @app.get("/admin", response_class=HTMLResponse, dependencies=[admin])
     def dashboard(request: Request):
-        n = lambda sql: db.one(sql)["n"]
+        n = lambda sql, *a: db.one(sql, a)["n"]
+        t0, t1 = local_day_bounds()
         stats = {
             "conversations": n("SELECT COUNT(*) n FROM conversations"),
             "needs_human": n("SELECT COUNT(*) n FROM conversations WHERE needs_human=1"),
             "leads": n("SELECT COUNT(*) n FROM leads"),
-            "messages_today": n("SELECT COUNT(*) n FROM messages WHERE date(created)=date('now')"),
+            "messages_today": n("SELECT COUNT(*) n FROM messages WHERE created >= ? AND created < ?", t0, t1),
             "faq": n("SELECT COUNT(*) n FROM faq"),
-            "convs_today": n("SELECT COUNT(*) n FROM conversations WHERE date(created)=date('now')"),
-            "handoffs_today": n("SELECT COUNT(*) n FROM outbox WHERE subject LIKE '【需要真人】%' AND date(created)=date('now')"),
-            "leads_today": n("SELECT COUNT(*) n FROM leads WHERE date(created)=date('now')"),
+            "convs_today": n("SELECT COUNT(*) n FROM conversations WHERE created >= ? AND created < ?", t0, t1),
+            "handoffs_today": n("SELECT COUNT(*) n FROM outbox WHERE subject LIKE '【需要真人】%' AND created >= ? AND created < ?", t0, t1),
+            "leads_today": n("SELECT COUNT(*) n FROM leads WHERE created >= ? AND created < ?", t0, t1),
             "runs": n("SELECT COUNT(*) n FROM pipeline_runs"),
             "unanswered": unanswered.open_count(db),
         }
