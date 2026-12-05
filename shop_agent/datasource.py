@@ -55,6 +55,8 @@ def parse_csv(name: str, data: bytes) -> tuple[list[dict], list[str]]:
         return _rows(name, list(csv.reader(io.StringIO(data.decode("utf-8-sig")))))
     except UnicodeDecodeError as e:
         raise DataError("CSV must be UTF-8") from e
+    except csv.Error as e:  # e.g. a single field larger than the parser limit
+        raise DataError("CSV 格式無法解析") from e
 
 
 class CsvDataSource:

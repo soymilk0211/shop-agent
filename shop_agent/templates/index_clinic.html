@@ -6,7 +6,7 @@
 <main class="wrap">
 <section class="hero"><div><span class="seal">示範診所</span><h1>看診時間、價目、預約，<br>問行政助理就好。</h1>
 <p>線上助理只回答行政問題。任何症狀、用藥或治療的問題，會直接轉給診所同仁，並通知櫃台。</p>
-<button class="btn" onclick="document.getElementById('launcher').click()">詢問行政助理</button></div>
+<button class="btn" data-click="#launcher">詢問行政助理</button></div>
 <div class="muted">看診時間<br><b style="color:var(--ink)">{{ hours }}</b><br><br>診所為自費診所，不使用健保。</div></section>
 <section class="cols" id="info"><div><h2>就診須知</h2><dl>
 {% for f in faqs %}<dt>{{ f.question }}</dt><dd>{{ f.answer }}</dd>{% endfor %}</dl></div>

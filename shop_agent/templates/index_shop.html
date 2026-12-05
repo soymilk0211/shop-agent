@@ -11,7 +11,7 @@
 <aside class="side">
 <section class="ask"><h2>在 LINE 上直接問</h2>
 <p>客服會對照店裡的庫存表與訂單表回答，並註明出處。點一句試試：</p>
-<ul>{% for q in chips %}<li><button type="button" onclick="saAsk(this.textContent)">{{ q }}</button></li>{% endfor %}</ul>
+<ul>{% for q in chips %}<li><button type="button" data-ask>{{ q }}</button></li>{% endfor %}</ul>
 <p class="fine">訂單查詢需訂單編號與手機末四碼。</p></section>
 <section class="hours"><h2>客服時間</h2><p>{{ hours }}</p></section>
 </aside>

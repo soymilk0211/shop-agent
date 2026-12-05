@@ -214,6 +214,23 @@ def run(db, conv_id: int, text: str, event: dict) -> int:
     return execute(db, _context(db, conv_id, text, event))
 
 
+SECRET_ENV = ("TELEGRAM_BOT_TOKEN", "LINE_CHANNEL_ACCESS_TOKEN", "SMTP_PASSWORD", "NOTIFY_WEBHOOK_URL", "LLM_API_KEY",
+              "TELEGRAM_WEBHOOK_SECRET", "CHATWOOT_WEBHOOK_TOKEN", "GOOGLE_SERVICE_ACCOUNT_JSON")
+
+
+def safe_error(e: Exception) -> str:
+    """Error text stored in pipeline_runs and shown in admin. httpx puts the full request URL into its messages, and the
+    Telegram URL contains the bot token, so only the status code is kept for HTTP errors and known secrets are masked."""
+    if isinstance(e, httpx.HTTPStatusError):
+        return f"HTTPStatusError: HTTP {e.response.status_code}"
+    msg = re.sub(r"/bot[^/\s'\"]+/", "/bot***/", str(e))
+    for k in SECRET_ENV:
+        v = env(k)
+        if len(v) >= 6:
+            msg = msg.replace(v, "***")
+    return f"{type(e).__name__}: {msg[:120]}"
+
+
 def execute(db, ctx: dict) -> int:
     """ctx: source, message, [conv_id, name, contact, product, quantity, hint]. Returns the run id."""
     run_id = db.x("INSERT INTO pipeline_runs(source,conv_id,text) VALUES(?,?,?)", (ctx["source"], ctx.get("conv_id"), ctx["message"]))
@@ -225,7 +242,7 @@ def execute(db, ctx: dict) -> int:
             steps.append({"step": name, "ok": True})
             return True
         except Exception as e:  # noqa: BLE001 - one failing step must not stop the run
-            steps.append({"step": name, "ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"})
+            steps.append({"step": name, "ok": False, "error": safe_error(e)})
             return False
 
     c = {}

@@ -4,4 +4,4 @@
 {% for href,label in [('/admin','總覽'),('/admin/conversations','對話'),('/admin/leads','詢價名單'),('/admin/data','資料表'),('/admin/unanswered','答不出來的問題'),('/admin/faq','常見問題'),('/admin/docs','店家資料'),('/admin/kb','知識庫'),('/admin/automation','自動化'),('/admin/settings','設定')] %}
 <a class="nav {{ 'on' if path==href or (href!='/admin' and path.startswith(href)) }}" href="{{ href }}">{{ label }}</a>{% endfor %}
 <form method="post" action="/admin/logout"><button class="btn ghost small">登出</button></form></aside>
-<main>{% block main %}{% endblock %}</main></div>{% endblock %}</body></html>
+<main>{% block main %}{% endblock %}</main></div>{% endblock %}<script src="/static/ui.js"></script></body></html>

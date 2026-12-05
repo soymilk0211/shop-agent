@@ -7,7 +7,7 @@ import re
 import secrets
 import time
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
@@ -25,6 +25,31 @@ from .seed import seed
 BASE = Path(__file__).parent
 SESSION_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 SESSION_TTL = 8 * 3600
+CHAT_LIMIT = (30, 60)          # web chat messages per client address per minute
+CHAT_BODY_MAX = 16 * 1024      # bytes accepted by /api/chat
+REQUEST_MAX = 4 * 1024 * 1024  # hard cap for any request with a Content-Length (uploads are limited to 2 MB elsewhere)
+SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                               "connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+
+
+def _throttle(store: dict, key: str, limit: tuple[int, int]) -> bool:
+    """True when `key` is over limit[0] hits within limit[1] seconds; records the hit otherwise."""
+    now = time.time()
+    recent = [t for t in store.get(key, []) if t > now - limit[1]]
+    if len(recent) >= limit[0]:
+        store[key] = recent
+        return True
+    store[key] = recent + [now]
+    if len(store) > 5000:  # keep the table bounded under address-rotation floods
+        for k in [k for k, v in store.items() if not v or v[-1] < now - limit[1]]:
+            store.pop(k, None)
+    return False
 
 
 class NeedLogin(Exception):
@@ -49,6 +74,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
     tpl.env.filters["intent_zh"] = lambda x: {"quote": "詢價", "wholesale": "批發", "order_status": "查訂單", "complaint": "客訴", "restock": "補貨通知", "stock": "問庫存", "human": "要真人", "faq": "一般問題", "medical": "醫療問題", "lead": "留資"}.get(x or "", x or "")
     fails: dict[str, list[float]] = {}
     inq_hits: dict[str, list[float]] = {}
+    chat_hits: dict[str, list[float]] = {}
 
     if not db.get("secret"):
         db.set("secret", env("SECRET_KEY") or secrets.token_hex(32))
@@ -58,19 +84,46 @@ def create_app(db_path: str | None = None) -> FastAPI:
         # "demo" is a convenience default for DEMO MODE only; once a key is configured a real password is required.
         return env("ADMIN_PASSWORD") or (None if llm.llm_config(db) else "demo")
 
+    if admin_password() == "demo":
+        import logging
+        logging.getLogger("shop_agent").warning("Demo mode: admin password is 'demo' and anyone can switch demo profiles. "
+                                                "Set ADMIN_PASSWORD (or an LLM key) before exposing this server.")
+
     def sign(exp: int) -> str:
-        return f"{exp}.{hmac.new(secret, str(exp).encode(), hashlib.sha256).hexdigest()}"
+        # the epoch is bumped on logout, which invalidates every outstanding admin cookie (single-owner tool)
+        epoch = db.get("session_epoch") or "0"
+        return f"{exp}.{hmac.new(secret, f'{exp}:{epoch}'.encode(), hashlib.sha256).hexdigest()}"
 
     def logged_in(request: Request) -> bool:
         tok = request.cookies.get("admin", "")
         exp, _, _sig = tok.partition(".")
-        return exp.isdigit() and int(exp) > time.time() and hmac.compare_digest(sign(int(exp)), tok)
+        return (exp.isascii() and exp.isdigit() and int(exp) > time.time()
+                and hmac.compare_digest(sign(int(exp)).encode(), tok.encode()))
 
     def require_admin(request: Request):
         if not logged_in(request):
             raise NeedLogin
 
     admin = Depends(require_admin)
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        try:
+            if int(request.headers.get("content-length") or 0) > REQUEST_MAX:
+                return PlainTextResponse("payload too large", 413)
+        except ValueError:
+            return PlainTextResponse("bad request", 400)
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            # CSRF defence in depth on top of SameSite=strict: a browser always sends Origin on cross-site POSTs.
+            origin = request.headers.get("origin")
+            if origin is not None:
+                allowed = {request.headers.get("host", ""), urlparse(env("PUBLIC_URL")).netloc}
+                if urlparse(origin).netloc not in allowed - {""}:
+                    return PlainTextResponse("cross-origin request blocked", 403)
+        resp = await call_next(request)
+        for k, v in SECURITY_HEADERS.items():
+            resp.headers.setdefault(k, v)
+        return resp
 
     @app.exception_handler(NeedLogin)
     async def _need_login(request, exc):
@@ -137,14 +190,22 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     @app.post("/api/chat")
     async def api_chat(request: Request):
+        ip = request.client.host if request.client else "?"
+        if _throttle(chat_hits, ip, CHAT_LIMIT):
+            raise HTTPException(429, "too many requests")
+        raw = b""
+        async for chunk in request.stream():  # never buffer more than the cap, whatever Content-Length claims
+            raw += chunk
+            if len(raw) > CHAT_BODY_MAX:
+                raise HTTPException(413, "message too large")
         try:
-            data = await request.json()
+            data = json.loads(raw)
             sid, msg = str(data["session"]), str(data["message"]).strip()
-        except (ValueError, KeyError):
+        except (ValueError, KeyError, TypeError):
             raise HTTPException(400, "bad request")
         if not SESSION_RE.match(sid) or not msg:
             raise HTTPException(400, "bad request")
-        r = agent.handle(db, "web", sid, msg)
+        r = agent.handle(db, "web", sid, msg, client_ip=ip)
         if r is None:
             return {"reply": None, "human": True}
         return {"reply": r.text, "sources": r.sources, "chips": r.chips, "handoff": r.handoff}
@@ -248,7 +309,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
             err = "嘗試次數過多，請 5 分鐘後再試。"
         elif pw and hmac.compare_digest(password.encode(), pw.encode()):
             resp = RedirectResponse("/admin", 303)
-            resp.set_cookie("admin", sign(int(time.time()) + SESSION_TTL), httponly=True, samesite="strict", max_age=SESSION_TTL)
+            resp.set_cookie("admin", sign(int(time.time()) + SESSION_TTL), httponly=True, samesite="strict", max_age=SESSION_TTL,
+                            secure=request.url.scheme == "https" or env("PUBLIC_URL").startswith("https://"))
             return resp
         else:
             fails[ip] = recent + [time.time()]
@@ -256,7 +318,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
         return page(request, "admin/login.html", error=err, demo=pw == "demo", disabled=pw is None)
 
     @app.post("/admin/logout")
-    def logout():
+    def logout(request: Request):
+        if logged_in(request):  # a stateless cookie cannot be deleted server-side, so rotate the signing epoch
+            db.set("session_epoch", str(int(db.get("session_epoch") or 0) + 1))
         resp = RedirectResponse("/admin/login", 303)
         resp.delete_cookie("admin")
         return resp
@@ -466,6 +530,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
     async def data_source(request: Request):
         form = await request.form()
         db.set("data_source", "gsheets" if form.get("source") == "gsheets" else "csv")
+        sheet_id = str(form.get("data_sheet_id", "")).strip()
+        if sheet_id and not re.fullmatch(r"[A-Za-z0-9_-]{10,100}", sheet_id):
+            raise HTTPException(400, "bad sheet id")
         for k in ("data_sheet_id", "data_tab_inventory", "data_tab_orders"):
             db.set(k, str(form.get(k, "")).strip()[:100])
         return RedirectResponse("/admin/data?saved=1", 303)
@@ -479,9 +546,19 @@ def create_app(db_path: str | None = None) -> FastAPI:
         vals = {k: db.get(k) or eff.get(k[4:], "") for k in SETTING_FIELDS}
         return page(request, "admin/settings.html", v=vals, masked=llm.mask(eff["api_key"]), saved=saved, names=profiles.NAMES)
 
+    def bad_base_url(u: str) -> bool:
+        """The LLM base URL is requested server-side with the API key attached: allow http(s) only and never link-local
+        addresses (cloud metadata). Private/localhost stay allowed because Ollama and self-hosted gateways need them."""
+        p = urlparse(u)
+        host = (p.hostname or "").lower()
+        return (p.scheme not in ("http", "https") or not host or host.startswith("169.254.") or host.endswith(".internal")
+                or host in ("metadata", "metadata.google.internal", "fd00:ec2::254"))
+
     @app.post("/admin/settings", dependencies=[admin])
     async def settings_save(request: Request):
         form = await request.form()
+        if form.get("llm_base_url", "").strip() and bad_base_url(str(form["llm_base_url"]).strip()):
+            raise HTTPException(400, "llm_base_url must be an http(s) URL")
         new = str(form.get("profile", ""))
         if new in profiles.NAMES and new != profiles.active(db):
             profiles.apply(db, new)  # replaces FAQ, docs and KB with the profile's seed; the posted fields below then win

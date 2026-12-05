@@ -1,7 +1,7 @@
 services:
   shop-agent:
     build: .
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]  # put a TLS reverse proxy in front; do not publish the demo-mode admin directly
     env_file:
       - path: .env
         required: false

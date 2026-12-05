@@ -56,7 +56,10 @@ def chunk_text(text: str, size: int = SIZE, overlap: int = OVERLAP) -> list[tupl
 
 def csv_rows(text: str) -> list[tuple[str, str]]:
     """One chunk per row: 'col：value｜col：value'. Section names the row by its first column."""
-    rows = list(csv.DictReader(io.StringIO(text)))
+    try:
+        rows = list(csv.DictReader(io.StringIO(text)))
+    except csv.Error as e:
+        raise KBError("CSV 格式無法解析") from e
     if not rows or not rows[0]:
         raise KBError("CSV 沒有資料列")
     out = []

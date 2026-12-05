@@ -8,4 +8,4 @@
 <table class="t"><tr><th>#</th><th>分類</th><th>問題</th><th>回答</th><th></th></tr>
 {% for r in rows %}<tr><td>{{ r.id }}</td><td><span class="tag">{{ r.category }}</span></td><td>{{ r.question }}</td><td class="clip">{{ r.answer }}</td>
 <td class="n"><a href="/admin/faq/{{ r.id }}">編輯</a>
-<form class="inline" method="post" action="/admin/faq/{{ r.id }}/delete" onsubmit="return confirm('刪除這則？')"><button class="btn ghost small danger">刪除</button></form></td></tr>{% endfor %}</table>{% endblock %}
+<form class="inline" method="post" action="/admin/faq/{{ r.id }}/delete" data-confirm="刪除這則？"><button class="btn ghost small danger">刪除</button></form></td></tr>{% endfor %}</table>{% endblock %}

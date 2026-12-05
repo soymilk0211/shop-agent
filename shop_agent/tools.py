@@ -95,6 +95,14 @@ def parse_order_query(text: str) -> tuple[str | None, str | None]:
     return oid, l.group(1) if l else None
 
 
+def redact_last4(text: str) -> str:
+    """Mask the phone digits in a stored order query but leave the order number itself readable."""
+    m = ORDER_ID.search(text)
+    if not m:
+        return LAST4.sub("****", text)
+    return LAST4.sub("****", text[:m.start()]) + m.group(0) + LAST4.sub("****", text[m.end():])
+
+
 def order_status(db, order_id: str, last4: str) -> Result:
     """Reveal an order only when BOTH id and phone last 4 match one row; any mismatch gives the same answer."""
     try:

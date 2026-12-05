@@ -15,7 +15,7 @@ def enabled() -> bool:
 
 def token_ok(token: str) -> bool:
     exp = env("CHATWOOT_WEBHOOK_TOKEN")
-    return bool(exp) and hmac.compare_digest(exp, token or "")
+    return bool(exp) and hmac.compare_digest(exp.encode(), (token or "").encode())
 
 
 def _url(*parts) -> str:

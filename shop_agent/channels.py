@@ -14,11 +14,11 @@ def verify_line_signature(secret: str, body: bytes, signature: str) -> bool:
     if not secret or not signature:
         return False
     digest = base64.b64encode(hmac.new(secret.encode(), body, hashlib.sha256).digest()).decode()
-    return hmac.compare_digest(digest, signature)
+    return hmac.compare_digest(digest.encode(), signature.encode())  # bytes: str with non-ASCII would raise TypeError -> 500
 
 
 def verify_telegram_secret(expected: str, header: str) -> bool:
-    return bool(expected) and hmac.compare_digest(expected, header or "")
+    return bool(expected) and hmac.compare_digest(expected.encode(), (header or "").encode())
 
 
 class Channel:
