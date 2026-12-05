@@ -145,6 +145,19 @@ def test_inquiry_form_triggers_pipeline(client, db):
     assert len(db.q("SELECT 1 FROM pipeline_runs")) == 1  # honeypot
 
 
+def test_inquiry_form_quote_category_maps_to_quote_intent(client, db):
+    ok = client.post("/inquiry", data={"name": "王先生", "contact": "a@example.com", "category": "詢價", "message": "這個多少錢"})
+    assert "已收到" in ok.text
+    r = db.one("SELECT * FROM pipeline_runs")
+    assert r["intent"] == "quote" and r["intent"] != "restock"
+    assert r["category"] == "詢價"
+
+
+def test_detect_group_buy_is_wholesale():
+    from shop_agent.intents import detect
+    assert detect("我們公司想團購 20 組") == "wholesale"
+
+
 def test_automation_page_and_toggle(admin, db):
     say(admin, "我要投訴")
     html = admin.get("/admin/automation").text

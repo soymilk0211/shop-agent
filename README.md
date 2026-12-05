@@ -20,7 +20,7 @@
 
 ## 功能
 
-- **查庫存**：模糊比對商品名與款式（「玫瑰精華還有貨嗎？」），缺貨時回覆補貨日並可留下聯絡方式，補貨後通知；款式不明確時用快速按鈕請客人選
+- **查庫存**：模糊比對商品名與款式（「玫瑰精華還有貨嗎？」），缺貨時回覆補貨日並可留下聯絡方式（目前只記錄到名單與試算表，不會自動主動通知）；款式不明確時用快速按鈕請客人選
 - **查訂單**：需訂單編號＋手機後四碼才會透露任何內容；查無結果一律回「查不到」（不洩漏訂單是否存在）；每個對話最多嘗試 5 次
 - **附出處**：表格答案標示來源，例如「出處：庫存表 inventory.csv · 第 4 列（更新於 12/05 18:30）」或 Google 試算表分頁與列號；知識庫答案維持 [n] 引用
 - **轉真人並通知老闆**：客人生氣（很爛、退錢、等很久、投訴…）、機器人答不出來、客人要求真人時，對話標記為待處理並通知老闆：「【需要真人】霧島小舖 · 客人 #1043 情緒：生氣 · 摘要：… · 開啟對話 →」
@@ -52,7 +52,7 @@ cp .env.example .env   # 可選
 docker compose up
 ```
 
-`make run` / `make test` 也可用。後台 `/admin`：展示模式預設密碼 `demo`；設定了金鑰後必須設定 `ADMIN_PASSWORD`，否則後台停用。首頁上方的「網拍店／診所」可切換示範範本（展示模式；正式環境只有登入的管理員能切換）。`SHOP_PROFILE=shop|clinic|tea` 決定第一次啟動的範本；之後在後台「設定」切換（會以範本的 FAQ、店家資料與知識庫取代現有內容，CSV 資料表不會被覆蓋）。
+`make run` / `make test` 也可用（Makefile 有這兩個目標；沒有 make 時直接用 `./run.sh` 與 `.venv/bin/pytest -q`）。`PUBLIC_URL`（預設 `http://localhost:8000`）用於老闆通知裡的「開啟對話 →」連結；`TZ_DISPLAY`（預設 `Asia/Taipei`）決定後台時間顯示的時區。後台 `/admin`：展示模式預設密碼 `demo`；設定了金鑰後必須設定 `ADMIN_PASSWORD`，否則後台停用。首頁上方的「網拍店／診所」可切換示範範本（展示模式；正式環境只有登入的管理員能切換）。`SHOP_PROFILE=shop|clinic|tea` 決定第一次啟動的範本；之後在後台「設定」切換（會以範本的 FAQ、店家資料與知識庫取代現有內容，CSV 資料表不會被覆蓋）。
 
 
 ### 不用 API 金鑰就能試的問題（展示模式）
@@ -247,13 +247,14 @@ Small LINE shops lose customers who ask "is this in stock?" at midnight, and dro
 
 ## Features
 
-- **Stock lookup** with fuzzy Chinese matching, variant disambiguation chips, restock date and a notify-me lead for sold-out items
+- **Stock lookup** with fuzzy Chinese matching, variant disambiguation chips, restock date and a notify-me lead for sold-out items (the lead is only recorded; no automatic proactive message yet)
 - **Order lookup** only after order id + phone last 4 match; wrong id and wrong digits give the identical "not found" reply; 5 attempts per conversation
 - **Citations**: `出處：庫存表 inventory.csv · 第 4 列（更新於 12/05 18:30)` or the Google Sheet tab and row; knowledge-base answers keep `[n]` citations
 - **Handoff + owner notification** on angry customers, "can't answer" and explicit human requests: `【需要真人】霧島小舖 · 客人 #1043 情緒：生氣 · 摘要：… · 開啟對話 →` (sandbox outbox by default; LINE push / Telegram / email / webhook when configured)
 - **Unanswered-questions inbox**: similar questions grouped with counts, one-click "add to FAQ", weekly summary export (Markdown/CSV)
 - **Clinic mode**: administrative answers only (hours, self-pay prices, booking, what to bring, parking, insurance basics). A rule-based detector runs before any retrieval or LLM call; symptom, medication, diagnosis or treatment questions are never answered, never sent to an LLM, and handed off with owner notification; urgent wording advises phoning the clinic or emergency services
-- Offline BM25 retrieval, knowledge base upload (md/txt/csv/pdf), sheet + notification automation, optional Chatwoot mirroring, Telegram, LINE (HMAC-verified), WhatsApp stub
+- **Automation**: inquiries and restock leads (web chat, LINE/Telegram, the `/inquiry` form) go classify → append to a CSV or Google Sheet → notify the owner; admin → 自動化 shows each run
+- Offline BM25 retrieval, knowledge base upload (md/txt/csv/pdf), optional Chatwoot mirroring, Telegram, LINE (HMAC-verified), WhatsApp stub
 - Own-key LLM mode (OpenAI-compatible or Gemini). Stock and order tools are **pre-routed by intent** rather than left to the model, so verification cannot be skipped and other customers' rows never reach the model
 
 ## Quick start
@@ -266,7 +267,7 @@ docker compose up
 
 Demo GIF: `docs/demo.gif` · 4.5-min tutorial (Traditional Chinese subtitles, no voiceover): [docs/tutorial.mp4](docs/tutorial.mp4)
 
-Admin: `/admin` (demo password `demo` in demo mode; set `ADMIN_PASSWORD` once an LLM key is configured). Switch demo profiles with the 網拍店 / 診所 switch in the demo-page header or in admin Settings. `SHOP_PROFILE=shop|clinic|tea` picks the profile on first run.
+Admin: `/admin` (demo password `demo` in demo mode; set `ADMIN_PASSWORD` once an LLM key is configured; the admin is disabled otherwise). `PUBLIC_URL` (default `http://localhost:8000`) sets the link in owner notifications. `make run` / `make test` exist in the Makefile. Switch demo profiles with the 網拍店 / 診所 switch in the demo-page header or in admin Settings. `SHOP_PROFILE=shop|clinic|tea` picks the profile on first run.
 
 ## Your own data
 
