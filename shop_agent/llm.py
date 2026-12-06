@@ -27,7 +27,10 @@ def effective(db) -> dict:
 
 
 def llm_config(db) -> dict | None:
-    """None means DEMO MODE."""
+    """None means DEMO MODE. A public demo (PUBLIC_DEMO=1) never calls a model, whatever key is configured."""
+    from .config import env
+    if env("PUBLIC_DEMO").lower() in ("1", "true", "yes"):
+        return None
     c = effective(db)
     key, provider, base, model = c["api_key"], c["provider"], c["base_url"], c["model"]
     # Local servers such as Ollama need no key, but only count when explicitly pointed at localhost.

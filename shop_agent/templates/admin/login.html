@@ -1,5 +1,6 @@
 {% extends "admin/base.html" %}{% block body %}<div class="login"><div class="brand" style="font-size:22px;margin-bottom:20px">{{ shop }} 後台</div>
-{% if disabled %}<p class="err">尚未設定 ADMIN_PASSWORD，後台已停用。</p>{% else %}
+{% if disabled and public_demo %}<p>這是公開的展示站，後台沒有開放，避免訪客的對話與留言彼此看到。</p><p class="muted">後台長什麼樣子，請看 <a href="{{ repo_url }}#readme">教學影片與截圖</a>。</p><p><a href="/">回到示範網站</a></p>
+{% elif disabled %}<p class="err">尚未設定 ADMIN_PASSWORD，後台已停用。</p>{% else %}
 <form method="post" action="/admin/login"><label>密碼</label><input type="password" name="password" autofocus>
 {% if error %}<p class="err">{{ error }}</p>{% endif %}
 {% if demo %}<p class="muted">展示模式的預設密碼是 demo。</p>{% endif %}

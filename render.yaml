@@ -1,0 +1,18 @@
+# One-click public demo on Render's free plan (no card needed).
+# Dashboard -> New -> Blueprint -> pick this repo. The demo never calls a language model and keeps no real data.
+services:
+  - type: web
+    name: shop-agent-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PUBLIC_DEMO        # demo mode: no LLM, back office closed, visitor data purged after 6 h
+        value: "1"
+      - key: SHOP_PROFILE
+        value: shop
+      - key: PUBLIC_URL         # only used for links in owner notifications; adjust to the onrender.com address
+        value: https://shop-agent-demo.onrender.com
+      - key: CHAT_RATE_PER_MIN  # the free host puts every visitor behind one proxy address, so this is shared
+        value: "90"

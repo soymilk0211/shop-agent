@@ -25,7 +25,11 @@ from .seed import seed
 BASE = Path(__file__).parent
 SESSION_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 SESSION_TTL = 8 * 3600
-CHAT_LIMIT = (30, 60)          # web chat messages per client address per minute
+CHAT_LIMIT = (30, 60)          # web chat messages per client address per minute (CHAT_RATE_PER_MIN overrides the count)
+DEMO_CHAT_CEILING = (300, 60)  # public demo only: all visitors together, so the host cannot be used as a free chat service
+DEMO_SWITCH_LIMIT = (10, 60)   # public demo only: profile switches per address per minute
+DEMO_KEEP_SECONDS = 6 * 3600   # public demo only: visitor conversations and leads are deleted after this long
+REPO_URL = "https://github.com/soymilk0211/shop-agent"
 CHAT_BODY_MAX = 16 * 1024      # bytes accepted by /api/chat
 REQUEST_MAX = 4 * 1024 * 1024  # hard cap for any request with a Content-Length (uploads are limited to 2 MB elsewhere)
 SECURITY_HEADERS = {
@@ -75,16 +79,36 @@ def create_app(db_path: str | None = None) -> FastAPI:
     fails: dict[str, list[float]] = {}
     inq_hits: dict[str, list[float]] = {}
     chat_hits: dict[str, list[float]] = {}
+    switch_hits: dict[str, list[float]] = {}
+    public_demo = env("PUBLIC_DEMO").lower() in ("1", "true", "yes")
+    chat_limit = (int(env("CHAT_RATE_PER_MIN") or CHAT_LIMIT[0]), CHAT_LIMIT[1])
+    purge_state = {"last": 0.0}
+    if public_demo:
+        db.set("auto_csv", "0")  # no growing CSV file on a throw-away host
 
     if not db.get("secret"):
         db.set("secret", env("SECRET_KEY") or secrets.token_hex(32))
     secret = (env("SECRET_KEY") or db.get("secret")).encode()
 
+    def purge_demo() -> None:
+        """Public demo only, at most every 10 minutes: drop visitor data older than DEMO_KEEP_SECONDS (disk stays small, nothing lingers)."""
+        now = time.time()
+        if now - purge_state["last"] < 600:
+            return
+        purge_state["last"] = now
+        cutoff = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now - DEMO_KEEP_SECONDS))
+        for sql in ("DELETE FROM conversations WHERE updated < ?", "DELETE FROM leads WHERE created < ?", "DELETE FROM outbox WHERE created < ?",
+                    "DELETE FROM pipeline_runs WHERE created < ?", "DELETE FROM unanswered WHERE created < ?"):
+            db.x(sql, (cutoff,))
+
     def admin_password() -> str | None:
         # "demo" is a convenience default for DEMO MODE only; once a key is configured a real password is required.
+        # A public demo never has the default password: the back office stays closed unless the owner sets ADMIN_PASSWORD.
+        if public_demo:
+            return env("ADMIN_PASSWORD") or None
         return env("ADMIN_PASSWORD") or (None if llm.llm_config(db) else "demo")
 
-    if admin_password() == "demo":
+    if admin_password() == "demo":  # never true in a public demo
         import logging
         logging.getLogger("shop_agent").warning("Demo mode: admin password is 'demo' and anyone can switch demo profiles. "
                                                 "Set ADMIN_PASSWORD (or an LLM key) before exposing this server.")
@@ -133,7 +157,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
         p = profiles.cfg(db)
         ctx.update(shop=db.get("shop_name"), shop_en=db.get("shop_name_en"), path=request.url.path, profile=profiles.active(db),
                    profile_data=p["data"], greeting=db.get("greeting"), chips=[c for c in db.get("chips").split("|") if c],
-                   can_switch=admin_password() == "demo" or logged_in(request), switchable=["shop", "clinic"], pnames={n: profiles.get(n)["label"] for n in profiles.NAMES})
+                   can_switch=admin_password() == "demo" or public_demo or logged_in(request), public_demo=public_demo, repo_url=REPO_URL, switchable=["shop", "clinic"], pnames={n: profiles.get(n)["label"] for n in profiles.NAMES})
         return tpl.TemplateResponse(request, name, ctx)
 
     SWATCH = {"米白": "#e9e1cf", "白": "#f4f1ea", "黑": "#2b2a27", "灰": "#9a9892", "駝": "#b58d62", "卡其": "#c2ad82"}
@@ -176,8 +200,10 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @app.post("/demo/profile")
     def demo_profile(request: Request, name: str = Form("")):
         """Prospects can flip between the shop and clinic demos; outside demo mode only the admin may."""
-        if admin_password() != "demo" and not logged_in(request):
+        if admin_password() != "demo" and not public_demo and not logged_in(request):
             raise HTTPException(403)
+        if public_demo and _throttle(switch_hits, request.client.host if request.client else "?", DEMO_SWITCH_LIMIT):
+            raise HTTPException(429, "too many requests")
         if name not in ("shop", "clinic"):
             raise HTTPException(400)
         if name != profiles.active(db):
@@ -191,8 +217,10 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @app.post("/api/chat")
     async def api_chat(request: Request):
         ip = request.client.host if request.client else "?"
-        if _throttle(chat_hits, ip, CHAT_LIMIT):
+        if _throttle(chat_hits, ip, chat_limit) or (public_demo and _throttle(chat_hits, "*", DEMO_CHAT_CEILING)):
             raise HTTPException(429, "too many requests")
+        if public_demo:
+            purge_demo()
         raw = b""
         async for chunk in request.stream():  # never buffer more than the cap, whatever Content-Length claims
             raw += chunk
@@ -298,7 +326,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
     # ---------- admin ----------
     @app.get("/admin/login", response_class=HTMLResponse)
     def login_form(request: Request):
-        return page(request, "admin/login.html", error=None, demo=admin_password() == "demo", disabled=admin_password() is None)
+        return page(request, "admin/login.html", error=None, demo=admin_password() == "demo", disabled=admin_password() is None, public_demo=public_demo, repo_url=REPO_URL)
 
     @app.post("/admin/login")
     def login(request: Request, password: str = Form("")):
@@ -315,7 +343,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
         else:
             fails[ip] = recent + [time.time()]
             err = "密碼不正確。" if pw else "尚未設定 ADMIN_PASSWORD，後台已停用。"
-        return page(request, "admin/login.html", error=err, demo=pw == "demo", disabled=pw is None)
+        return page(request, "admin/login.html", error=err, demo=pw == "demo", disabled=pw is None, public_demo=public_demo, repo_url=REPO_URL)
 
     @app.post("/admin/logout")
     def logout(request: Request):

@@ -6,9 +6,9 @@
 
 內建兩個虛構示範：LINE 小網拍「霧島小舖 Kirishima Select」（保養品＋簡單衣物）與自費牙醫「晨光牙醫診所（虛構）」行政助理。所有人名、電話、地址皆為假資料。
 
-![demo：問現貨 → 問出貨 → 轉真人](docs/demo.gif)
+[![教學影片：點圖片開啟（4 分半、繁中字幕、7 MB）](docs/demo.gif)](docs/tutorial.mp4)
 
-**教學影片（4 分半，繁中字幕）**：客人問現貨、問出貨、生氣轉真人並通知老闆、後台設定、自動寫進試算表、診所模式、部署。影片連結：https://youtu.be/PM-xpvSxXV4
+**教學影片（4 分半，繁中字幕、無配音）**：[docs/tutorial.mp4](docs/tutorial.mp4)（在 GitHub 上點開即可播放）。內容：客人問現貨、問出貨、生氣轉真人並通知老闆、後台設定、自動寫進試算表、診所模式、部署。
 
 ![查庫存](docs/screenshots/chat-stock.png)
 
@@ -89,6 +89,24 @@ docker compose up
 **意圖判斷**：以加權關鍵線索評分（「我的東西寄出了嗎」「還沒收到貨」都會判成訂單查詢），不需金鑰。有設定金鑰時，只有信心低（沒線索或平手）的訊息才多一次極短的分類呼叫（5 秒逾時、temperature 0、依文字快取，失敗就沿用規則結果）；診所的醫療問題永遠不送模型。
 
 `.env` 範例（見 `.env.example`）：`LLM_PROVIDER=openai|gemini`、`LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`。Ollama 可用 `LLM_BASE_URL=http://localhost:11434/v1` 且不需金鑰。後台儲存的值優先於環境變數；金鑰只存在伺服器端，頁面只顯示遮罩。
+
+## 線上展示站（公開示範模式）
+
+想讓別人直接點開試用、又不想被拿去當免費聊天機器人或被亂動後台時，設 `PUBLIC_DEMO=1`：
+
+- **永遠不呼叫任何 LLM**：即使環境裡有金鑰也一律走規則＋檢索，不會產生模型費用。
+- **後台預設關閉**：沒有預設密碼；只有設定了 `ADMIN_PASSWORD` 才開放，否則登入頁會顯示「後台沒有開放」。
+- **三層速率限制**：每個位址每分鐘 30 則（`CHAT_RATE_PER_MIN` 可調）、全站每分鐘 300 則上限、切換示範店家每位址每分鐘 10 次。
+- **訪客資料自動清除**：對話、留單、通知與未答問題超過 6 小時就刪除；不寫 CSV。介面提醒訪客「請勿輸入真實個資」。
+
+`render.yaml` 是給 [Render](https://render.com) 免費方案的 Blueprint（Docker，不需綁卡）：在 Render 選 New → Blueprint → 選這個 repo → Apply，約數分鐘後取得 `https://….onrender.com` 網址；若網址與 `render.yaml` 裡的 `PUBLIC_URL` 不同，請到環境變數改成實際網址。
+
+公開示範的限制（請先知道）：
+
+- 免費方案閒置 15 分鐘會休眠，下一位訪客第一次開啟要等約 1 分鐘；磁碟不保留，重啟後資料回到示範初始值。
+- 所有訪客共用同一個資料庫與同一個示範店家（切換店家會影響同時在看的人，6 小時後清除）。
+- Render 前面的代理讓每個位址的限額實際上較接近全站共用，所以預設調成 90 並另設全站上限；真實位址行為需上線後再驗證。
+- Dockerfile 與 `render.yaml` 尚未在本機建置驗證（作者環境沒有 Docker）。
 
 ## 資料隱私
 
@@ -276,7 +294,7 @@ Small LINE shops lose customers who ask "is this in stock?" at midnight, and dro
 docker compose up
 ```
 
-Demo GIF: `docs/demo.gif` · 4.5-min tutorial (Traditional Chinese subtitles, no voiceover): https://youtu.be/PM-xpvSxXV4
+Demo GIF: `docs/demo.gif` · 4.5-minute tutorial (Traditional Chinese subtitles, no voiceover): [`docs/tutorial.mp4`](docs/tutorial.mp4) (opens in GitHub's player).
 
 Admin: `/admin` (demo password `demo` in demo mode; set `ADMIN_PASSWORD` once an LLM key is configured; the admin is disabled otherwise). `PUBLIC_URL` (default `http://localhost:8000`) sets the link in owner notifications. `make run` / `make test` exist in the Makefile. Switch demo profiles with the 網拍店 / 診所 switch in the demo-page header or in admin Settings. `SHOP_PROFILE=shop|clinic|tea` picks the profile on first run.
 
@@ -302,7 +320,7 @@ Telegram: BotFather token → `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET` �
 
 ## Limitations
 
-Rule-based medical detection errs on the side of handing off. No booking flow in clinic mode. Google Sheets is read on every lookup (no cache). Single process + SQLite, no rate limiting on the chat endpoint.
+Rule-based medical detection errs on the side of handing off. No booking flow in clinic mode. Google Sheets is read on every lookup (no cache). Single process + SQLite; rate limits are per process (in-memory for chat, SQLite for order lookups), not distributed.
 
 ## Roadmap
 

@@ -321,3 +321,76 @@ def test_repeated_handoff_requests_notify_the_owner_once(client, db):
     assert db.one("SELECT COUNT(*) n FROM outbox WHERE subject LIKE '【需要真人】%'")["n"] <= 2  # owner (+ at most one other channel row), not 5x
     runs = db.one("SELECT COUNT(*) n FROM pipeline_runs")["n"]
     assert runs == 1
+
+
+# ---------- public demo mode (PUBLIC_DEMO=1) ----------
+import pytest  # noqa: E402
+
+
+@pytest.fixture
+def pub(tmp_path, monkeypatch):
+    monkeypatch.setenv("PUBLIC_DEMO", "1")
+    monkeypatch.setenv("SHOP_PROFILE", "shop")
+    from shop_agent.main import create_app
+    return create_app(str(tmp_path / "pub.db"))
+
+
+def test_public_demo_never_calls_a_model_even_with_a_key(pub, monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "sk-should-never-be-used")
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: (_ for _ in ()).throw(AssertionError("network call in public demo")))
+    pub.state.db.set("llm_api_key", "sk-also-never")
+    c = TestClient(pub)
+    assert say(c, "運費多少", sid())["reply"]
+    assert say(c, "你好，幫我寫一段 Python 排序", sid())["reply"]  # cannot be used as a general chatbot
+    from shop_agent import llm
+    assert llm.llm_config(pub.state.db) is None
+
+
+def test_public_demo_has_no_default_admin_password_and_hides_the_link(pub):
+    c = TestClient(pub)
+    r = c.post("/admin/login", data={"password": "demo"}, follow_redirects=False)
+    assert r.status_code == 200 and "demo" not in r.headers.get("set-cookie", "")
+    assert c.get("/admin", follow_redirects=False).status_code == 303
+    page = c.get("/admin/login").text
+    assert "沒有開放" in page and "<input" not in page
+    home = c.get("/").text
+    assert "密碼 demo" not in home and "請勿輸入真實個資" in home and "教學影片與截圖" in home
+
+
+def test_public_demo_back_office_opens_only_with_an_owner_password(tmp_path, monkeypatch):
+    monkeypatch.setenv("PUBLIC_DEMO", "1")
+    monkeypatch.setenv("ADMIN_PASSWORD", "owner-pass-123")
+    from shop_agent.main import create_app
+    c = TestClient(create_app(str(tmp_path / "o.db")))
+    assert c.post("/admin/login", data={"password": "demo"}, follow_redirects=False).status_code == 200
+    assert c.post("/admin/login", data={"password": "owner-pass-123"}, follow_redirects=False).status_code == 303
+
+
+def test_public_demo_profile_switch_is_open_but_rate_limited(pub):
+    c = TestClient(pub)
+    codes = [c.post("/demo/profile", data={"name": "clinic" if i % 2 else "shop"}, follow_redirects=False).status_code for i in range(13)]
+    assert codes[0] == 303 and 429 in codes[10:]
+
+
+def test_public_demo_total_traffic_is_capped_across_visitors(pub, monkeypatch):
+    import shop_agent.main as m
+    monkeypatch.setattr(m, "DEMO_CHAT_CEILING", (5, 60))
+    monkeypatch.setenv("CHAT_RATE_PER_MIN", "1000")
+    from shop_agent.main import create_app
+    app = create_app(str(pub.state.db.path) + ".2")
+    c = TestClient(app)
+    codes = [c.post("/api/chat", json={"session": sid(), "message": "你好"}).status_code for _ in range(8)]
+    assert codes[:5] == [200] * 5 and codes[5:] == [429] * 3
+
+
+def test_public_demo_purges_old_visitor_data(pub):
+    db = pub.state.db
+    cid = db.x("INSERT INTO conversations(channel,external_id,updated) VALUES('web','oldvisitor01','2000-01-01 00:00:00')")
+    db.x("INSERT INTO messages(conv_id,role,text) VALUES(?,?,?)", (cid, "user", "舊訪客的訊息"))
+    db.x("INSERT INTO leads(kind,product,quantity,name,contact,contact_time,created) VALUES('quote','x','1','n','0900000000','週末','2000-01-01 00:00:00')")
+    c = TestClient(pub)
+    say(c, "你好", sid())  # the first chat call of the process runs the purge
+    assert db.one("SELECT COUNT(*) n FROM conversations WHERE external_id='oldvisitor01'")["n"] == 0
+    assert db.one("SELECT COUNT(*) n FROM messages WHERE text='舊訪客的訊息'")["n"] == 0
+    assert db.one("SELECT COUNT(*) n FROM leads")["n"] == 0
+    assert db.one("SELECT COUNT(*) n FROM conversations WHERE external_id LIKE 'rt%'")["n"] == 1  # today's visitor stays

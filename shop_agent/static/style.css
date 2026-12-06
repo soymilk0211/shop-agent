@@ -122,3 +122,4 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 .sync{margin-top:20px}
 @media(max-width:900px){.shop .grid{grid-template-columns:1fr;gap:36px}.side{position:static}}
 @media(max-width:700px){.shop .wrap{padding:0 20px}.shop .intro{padding:40px 0 32px}.shop h1{font-size:36px}.st{margin-left:0;width:100%}.nm{font-size:17px}}
+@media(max-width:600px){.demo-strip .wrap{gap:6px 14px}.demo-strip .wrap>span:nth-of-type(n+3){display:none}}

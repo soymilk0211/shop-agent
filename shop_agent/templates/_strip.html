@@ -1,3 +1,3 @@
-<div class="demo-strip"><div class="wrap"><span>示範網站：虛構店家，用來展示 shop-agent</span>
+<div class="demo-strip"><div class="wrap"><span>示範網站：虛構店家，用來展示 shop-agent{% if public_demo %}，請勿輸入真實個資{% endif %}</span>
 <form class="switch" method="post" action="/demo/profile" aria-label="切換示範">{% if can_switch %}{% for n in switchable %}<button name="name" value="{{ n }}" class="{{ 'on' if profile==n }}">{{ pnames[n] }}</button>{% endfor %}{% endif %}</form>
-<span>店主後台 <a href="/admin">/admin</a>{% if demo %}（密碼 demo）{% endif %}</span><span>留言表單 <a href="/inquiry">/inquiry</a></span><span>全頁客服 <a href="/chat">/chat</a></span></div></div>
+{% if public_demo %}<span>店主後台 <a href="{{ repo_url }}#readme">教學影片與截圖</a></span>{% else %}<span>店主後台 <a href="/admin">/admin</a>{% if demo %}（密碼 demo）{% endif %}</span>{% endif %}<span>留言表單 <a href="/inquiry">/inquiry</a></span><span>全頁客服 <a href="/chat">/chat</a></span></div></div>
