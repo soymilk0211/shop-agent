@@ -139,9 +139,9 @@ LINE 官方帳號的訊息有每月則數額度。本專案的設計：**回覆�
 
 ## 連接 LINE
 
-1. 到 LINE Developers 建立 Provider 與 **Messaging API** channel。
-2. 取得 Channel secret 與 Channel access token（long-lived），填入 `LINE_CHANNEL_SECRET`、`LINE_CHANNEL_ACCESS_TOKEN`。
-3. Webhook URL 設為 `https://你的網域/webhook/line`（需 HTTPS），開啟「Use webhook」，並在 LINE Official Account Manager 關閉自動回應訊息。
+1. 2024-09-04 起不能直接在 LINE Developers Console 建 Messaging API channel。請先註冊 LINE Business ID、建立 LINE 官方帳號，再到 LINE Official Account Manager →「設定」→ Messaging API 按「啟用」（會要你選 Provider，選定後不能更改）。
+2. 到 LINE Developers Console 找到該 channel：Basic settings 取得 Channel secret，Messaging API 分頁發行 Channel access token，填入 `LINE_CHANNEL_SECRET`、`LINE_CHANNEL_ACCESS_TOKEN`。
+3. Webhook URL 設為 `https://你的網域/webhook/line`（需 HTTPS），按 Verify，開啟「Use webhook」，並在 LINE Official Account Manager 關閉自動回應訊息與加入好友歡迎訊息。
 4. 每個請求都會以 `X-Line-Signature`（HMAC-SHA256）驗證。
 
 ## 後台使用
